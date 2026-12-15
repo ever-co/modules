@@ -5,8 +5,13 @@ hoist: false
 autoInstallPeers: false
 strictPeerDependencies: true
 allowBuilds:
+  '@nestjs/core': false
   '@parcel/watcher': false
   nx: true
   unrs-resolver: true
   esbuild: true
   '@swc/core': true
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.7.0'
+  - '@nestjs/core@12.7.0'
+  - '@nestjs/platform-express@12.7.0'
