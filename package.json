@@ -1,0 +1,29 @@
+{
+  "name": "@ever-co/modules-workspace",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.15.0"
+  },
+  "scripts": {
+    "lint": "eslint tools packages && node tools/policy.mjs",
+    "build": "nx run-many -t build",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "reports": "node tools/catalog.mjs --write",
+    "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && node tools/catalog.mjs && node tools/smoke.mjs",
+    "affected": "nx affected -t typecheck build",
+    "release:private": "node tools/release.mjs"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "8.76.0",
+    "eslint": "10.17.0",
+    "jest": "30.5.2",
+    "nx": "24.1.1",
+    "typescript": "6.0.3",
+    "tsdown": "0.23.10",
+    "prettier": "3.10.3"
+  }
+}

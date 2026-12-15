@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+nodeLinker: isolated
+hoist: false
+autoInstallPeers: false
+strictPeerDependencies: true
+allowBuilds:
+  '@parcel/watcher': false
+  nx: true
+  unrs-resolver: true
+  esbuild: true
+  '@swc/core': true

@@ -1,0 +1,46 @@
+{
+  "name": "@ever-co/nestjs-context",
+  "version": "0.1.0",
+  "description": "Immutable actor and tenant context for requests and background jobs",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ever-co/modules.git",
+    "directory": "packages/nestjs-context"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "api.md"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "nx": {
+    "tags": [
+      "layer:kit"
+    ]
+  },
+  "scripts": {
+    "build": "node ../../tools/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

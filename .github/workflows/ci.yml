@@ -1,0 +1,33 @@
+name: Package checks
+
+on:
+  pull_request:
+    branches: [develop, stage, main]
+  push:
+    branches: [develop, stage, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: vars.CI_IN_CLUSTER == 'true' || github.repository_owner != 'ever-co' || vars.RUN_ON_ACTIONS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install package manager
+        run: npm install --global pnpm@12.29.0 --ignore-scripts --no-audit --no-fund
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify public contracts and both JavaScript formats
+        env:
+          NX_DAEMON: 'false'
+          NX_NO_CLOUD: 'true'
+        run: pnpm check
