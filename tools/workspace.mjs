@@ -5,6 +5,12 @@ import { join } from 'node:path';
 
 export const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
+// A branch switch can leave ignored outputs underneath a package that no longer exists.
+export function onlyBuildOutputs(entries) {
+  return entries.every(entry => entry.isDirectory() &&
+    ['dist', 'node_modules', '.nx', 'coverage', 'target'].includes(entry.name));
+}
+
 export function packages() {
   const seen = new Set();
   const result = [];
@@ -13,7 +19,9 @@ export function packages() {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
       const folder = dir + '/' + entry.name;
-      const manifest = JSON.parse(read(join(folder, 'package.json')));
+      const file = join(folder, 'package.json');
+      if (!existsSync(file) && onlyBuildOutputs(readdirSync(folder, { withFileTypes: true }))) continue;
+      const manifest = JSON.parse(read(file));
       const { name, version, description } = manifest;
       if (!/^@ever-co\/[a-z][a-z0-9-]*$/.test(name) || !version || !description?.trim()) {
         throw new Error('Invalid package metadata in ' + folder);
