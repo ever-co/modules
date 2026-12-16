@@ -7,6 +7,63 @@ import { DynamicModule, FactoryProvider, ModuleMetadata } from "@nestjs/common";
 import { ExecutionContext } from "@ever-co/nestjs-context";
 import { DomainEvent, EventOutbox } from "@ever-co/nestjs-events";
 import { Branches, FieldMap, OrganizationEntity, PersistenceAdapter, TenantEntity } from "@ever-co/nestjs-tenancy";
+/** Storage metadata for ordinary scalar tables. The ORM adapter resolves names during bootstrap. */
+interface Field {
+  readonly name: string;
+  readonly nullable: boolean;
+}
+export type StorageColumn = Field & ({
+  readonly type: 'varchar';
+  readonly length?: number;
+} | {
+  readonly type: 'integer' | 'text';
+} | {
+  readonly type: 'boolean';
+  readonly default?: boolean;
+} | {
+  readonly type: 'datetime' | 'timestamp';
+  readonly default?: 'now';
+} | {
+  readonly type: 'decimal';
+  readonly precision: number;
+  readonly scale: number;
+});
+export type StorageScope = {
+  readonly level: 'global';
+} | {
+  readonly level: 'tenant';
+  readonly tenant: string;
+} | {
+  readonly level: 'organization';
+  readonly tenant: string;
+  readonly organization: string;
+};
+export interface StorageIndex {
+  readonly name: string;
+  readonly columns: readonly string[];
+  readonly unique: boolean;
+}
+export type ReferenceAction = 'NO ACTION' | 'RESTRICT' | 'CASCADE' | 'SET NULL';
+export interface StorageReference {
+  readonly name: string;
+  readonly columns: readonly string[];
+  readonly target: string;
+  readonly targetColumns: readonly string[];
+  readonly onDelete: ReferenceAction;
+  readonly onUpdate: ReferenceAction;
+}
+export interface EntityMapping {
+  readonly table: string;
+  readonly scope: StorageScope;
+  readonly columns: readonly StorageColumn[];
+  readonly primary: readonly string[];
+  readonly indexes: readonly StorageIndex[];
+  readonly references: readonly StorageReference[];
+}
+/** Snapshot a host declaration without importing a driver, evaluating SQL or creating a table. */
+export declare function defineEntityMapping(input: EntityMapping): EntityMapping;
+/** Resolve physical references across the selected modules before any ORM creates metadata. */
+export declare function defineEntityCatalog(inputs: readonly EntityMapping[]): readonly EntityMapping[];
 export interface TransactionDriver<Manager> {
   readonly kind: 'typeorm' | 'mikro-orm';
   readonly dialect: 'postgres' | 'mysql' | 'sqlite';
@@ -81,6 +138,63 @@ import { DynamicModule, FactoryProvider, ModuleMetadata } from "@nestjs/common";
 import { ExecutionContext } from "@ever-co/nestjs-context";
 import { DomainEvent, EventOutbox } from "@ever-co/nestjs-events";
 import { Branches, FieldMap, OrganizationEntity, PersistenceAdapter, TenantEntity } from "@ever-co/nestjs-tenancy";
+/** Storage metadata for ordinary scalar tables. The ORM adapter resolves names during bootstrap. */
+interface Field {
+  readonly name: string;
+  readonly nullable: boolean;
+}
+export type StorageColumn = Field & ({
+  readonly type: 'varchar';
+  readonly length?: number;
+} | {
+  readonly type: 'integer' | 'text';
+} | {
+  readonly type: 'boolean';
+  readonly default?: boolean;
+} | {
+  readonly type: 'datetime' | 'timestamp';
+  readonly default?: 'now';
+} | {
+  readonly type: 'decimal';
+  readonly precision: number;
+  readonly scale: number;
+});
+export type StorageScope = {
+  readonly level: 'global';
+} | {
+  readonly level: 'tenant';
+  readonly tenant: string;
+} | {
+  readonly level: 'organization';
+  readonly tenant: string;
+  readonly organization: string;
+};
+export interface StorageIndex {
+  readonly name: string;
+  readonly columns: readonly string[];
+  readonly unique: boolean;
+}
+export type ReferenceAction = 'NO ACTION' | 'RESTRICT' | 'CASCADE' | 'SET NULL';
+export interface StorageReference {
+  readonly name: string;
+  readonly columns: readonly string[];
+  readonly target: string;
+  readonly targetColumns: readonly string[];
+  readonly onDelete: ReferenceAction;
+  readonly onUpdate: ReferenceAction;
+}
+export interface EntityMapping {
+  readonly table: string;
+  readonly scope: StorageScope;
+  readonly columns: readonly StorageColumn[];
+  readonly primary: readonly string[];
+  readonly indexes: readonly StorageIndex[];
+  readonly references: readonly StorageReference[];
+}
+/** Snapshot a host declaration without importing a driver, evaluating SQL or creating a table. */
+export declare function defineEntityMapping(input: EntityMapping): EntityMapping;
+/** Resolve physical references across the selected modules before any ORM creates metadata. */
+export declare function defineEntityCatalog(inputs: readonly EntityMapping[]): readonly EntityMapping[];
 export interface TransactionDriver<Manager> {
   readonly kind: 'typeorm' | 'mikro-orm';
   readonly dialect: 'postgres' | 'mysql' | 'sqlite';

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
 
-import { typeOrmDriver, mikroOrmDriver, createOrmHost } from '../src/index';
+import { typeOrmDriver, mikroOrmDriver, createOrmHost, defineEntityMapping, defineEntityCatalog } from '../src/index';
 
 interface Manager { saveRow(id: string): Promise<void> }
 type Job<T> = (manager: Manager) => Promise<T>;
@@ -37,3 +37,20 @@ host.bind('organization', manager => ({
   update: async () => 1,
   remove: async () => 1,
 }));
+
+const price = defineEntityMapping({
+  table: 'price', scope: { level: 'tenant', tenant: 'tenantId' },
+  columns: [
+    { name: 'tenantId', type: 'varchar', nullable: false },
+    { name: 'id', type: 'varchar', nullable: false },
+    { name: 'amount', type: 'decimal', precision: 26, scale: 12, nullable: false },
+  ],
+  primary: ['tenantId', 'id'], indexes: [], references: [],
+});
+defineEntityCatalog([price]);
+// @ts-expect-error a registered key order is read-only
+price.primary.reverse();
+// @ts-expect-error decimal columns must specify their scale
+defineEntityMapping({ ...price, columns: [{ name: 'x', type: 'decimal', nullable: false, precision: 10 }] });
+// @ts-expect-error organization scope always names both fields
+defineEntityMapping({ ...price, scope: { level: 'organization', tenant: 'tenantId' } });

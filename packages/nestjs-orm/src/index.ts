@@ -268,3 +268,5 @@ export class OrmHostModule {
 }
 
 Module({})(OrmHostModule);
+
+export * from './entity';
