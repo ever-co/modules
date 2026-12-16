@@ -181,6 +181,10 @@ settings:
   autoInstallPeers: false
   excludeLinksFromLockfile: false
 
+overrides:
+  '@ever-co/money@0.1.1': file:./.artifacts/money-0.1.1.tgz
+  '@ever-co/errors@0.1.0': file:./.artifacts/errors-0.1.0.tgz
+
 importers:
 
   .:
@@ -221,6 +225,22 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/money:
+    dependencies:
+      '@ever-co/money':
+        specifier: file:../../.artifacts/money-0.1.1.tgz
+        version: file:.artifacts/money-0.1.1.tgz
+      '@ever-co/nestjs-module':
+        specifier: workspace:^
+        version: link:../nestjs-module
+    devDependencies:
+      '@nestjs/common':
+        specifier: 12.7.0
+        version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
 
   packages/nestjs-access:
     dependencies:
@@ -555,6 +575,14 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@ever-co/errors@file:.artifacts/errors-0.1.0.tgz':
+    resolution: {integrity: sha512-XPWM+QCS+dYpvhdfFuzoLaXTq6B0rTcNoUocJ7Hn0XlUFe9VpsQ2TN/7t0RhHcv2NRI9XL7mWCEzTiXibJ49Jg==, tarball: file:.artifacts/errors-0.1.0.tgz}
+    version: 0.1.0
+
+  '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
+    resolution: {integrity: sha512-ds8jSwpfinu1idWXU3z7/zhy+R3/ottTa6VgxSx66UNeiLqCjWv6zaewcUlAz9tzBv5LqBSfTfFbjyBj/UkdRQ==, tarball: file:.artifacts/money-0.1.1.tgz}
+    version: 0.1.1
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3225,6 +3253,12 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@ever-co/errors@file:.artifacts/errors-0.1.0.tgz': {}
+
+  '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
+    dependencies:
+      '@ever-co/errors': file:.artifacts/errors-0.1.0.tgz
 
   '@humanfs/core@0.19.2':
     dependencies:
