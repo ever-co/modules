@@ -59,7 +59,8 @@ function generateCatalogContent(packages) {
     assert(globSync('spec/' + name + '/vectors/*.json').length > 0);
     const deps = crate.dependencies.filter(dep => dep.kind !== 'dev').map(dep => {
       const driver = adapter && ['sea-orm', 'tokio'].includes(dep.name);
-      assert((allowed.has(dep.name) || driver) && dep.kind === null, 'Unexpected dependency ' + dep.name);
+      const payload = name === 'events' && dep.name === 'serde_json';
+      assert((allowed.has(dep.name) || driver || payload) && dep.kind === null, 'Unexpected dependency ' + dep.name);
       return dep.name + '@' + dep.req;
     }).sort().join(', ') || 'None';
     content += '| [' + crate.name + '](' + dir + '/README.md) | ' + crate.version +
