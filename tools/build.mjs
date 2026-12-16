@@ -7,6 +7,7 @@ await build({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
   platform: 'neutral',
+  deps: { neverBundle: [/^node:/] },
   target: 'es2023',
   dts: true,
   clean: true,

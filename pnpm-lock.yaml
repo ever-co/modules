@@ -250,6 +250,28 @@ importers:
         specifier: 26.6.12
         version: 26.6.12
 
+  packages/nestjs-orm:
+    dependencies:
+      '@ever-co/nestjs-context':
+        specifier: workspace:^
+        version: link:../nestjs-context
+      '@ever-co/nestjs-events':
+        specifier: workspace:^
+        version: link:../nestjs-events
+      '@ever-co/nestjs-migrations':
+        specifier: workspace:^
+        version: link:../nestjs-migrations
+      '@ever-co/nestjs-tenancy':
+        specifier: workspace:^
+        version: link:../nestjs-tenancy
+    devDependencies:
+      '@nestjs/common':
+        specifier: 12.7.0
+        version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+
   packages/nestjs-tenancy:
     dependencies:
       '@ever-co/nestjs-context':
