@@ -230,6 +230,8 @@ importers:
 
   packages/nestjs-context: {}
 
+  packages/nestjs-events: {}
+
   packages/nestjs-testing: {}
 
 packages:
