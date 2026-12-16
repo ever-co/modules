@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
 import { existsSync, globSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 import { packages, read } from './workspace.mjs';
 
 function escapeMarkdown(text) {
@@ -32,6 +34,32 @@ function generateCatalogContent(packages) {
     content += `| ${nameLink} | ${version} | ${description} | ${deps} |\n`;
   }
 
+  const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--locked', '--no-deps'], {
+    encoding: 'utf8',
+  }));
+  content += '\n## Rust crates\n\n';
+  content += '| Crate | Version | Description | Runtime dependencies |\n| --- | --- | --- | --- |\n';
+  const crates = metadata.packages.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  const allowed = new Set(['serde', 'icu_locale', ...crates.map(c => c.name)]);
+  for (const crate of crates) {
+    const dir = relative(process.cwd(), dirname(crate.manifest_path)).split(sep).join('/');
+    const name = crate.name.replace(/^ever-module-/, '');
+    assert.equal(dir, 'crates/' + name);
+    assert.deepEqual(crate.publish, [], 'Crates must remain private');
+    assert.equal(crate.license, 'Apache-2.0');
+    assert(crate.description?.trim());
+    assert.match(crate.name, /^ever-module-[a-z][a-z0-9-]*$/);
+    for (const file of ['README.md', 'CHANGELOG.md', 'src/lib.rs']) assert(existsSync(join(dir, file)), file);
+    const twin = sortedPackages.find(pkg => pkg.name === '@ever-co/nestjs-' + name);
+    assert.equal(twin?.version, crate.version, 'Mismatched or missing TypeScript twin for ' + crate.name);
+    assert(globSync('spec/' + name + '/vectors/*.json').length > 0);
+    const deps = crate.dependencies.filter(dep => dep.kind !== 'dev').map(dep => {
+      assert(allowed.has(dep.name) && dep.kind === null, 'Unexpected dependency ' + dep.name);
+      return dep.name + '@' + dep.req;
+    }).sort().join(', ') || 'None';
+    content += '| [' + crate.name + '](' + dir + '/README.md) | ' + crate.version +
+      ' | ' + escapeMarkdown(crate.description) + ' | ' + escapeMarkdown(deps) + ' |\n';
+  }
   return content;
 }
 

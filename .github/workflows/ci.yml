@@ -22,6 +22,27 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Install the pinned Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v rustup >/dev/null 2>&1; then
+            installer="$(mktemp -d)/rustup-init"
+            curl --fail --silent --show-error --location --proto '=https' --retry 4 \
+              https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init -o "$installer"
+            echo "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55  $installer" | sha256sum --check
+            chmod +x "$installer"
+            "$installer" -y --no-modify-path --default-toolchain none --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          rustup toolchain install
+          rustup show active-toolchain
+      - name: Check Rust formatting, lints and shared vectors
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
       - name: Install package manager
         run: npm install --global pnpm@12.29.0 --ignore-scripts --no-audit --no-fund
       - name: Verify provisioned release inputs
