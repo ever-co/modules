@@ -1,0 +1,20 @@
+[package]
+name = "ever-module-access"
+version = "0.1.0"
+description = "Scoped permission and feature checks for protected operations"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ever-module-context = { version = "0.1.0", path = "../context" }
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
