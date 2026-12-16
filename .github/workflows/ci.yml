@@ -41,8 +41,9 @@ jobs:
       - name: Check Rust formatting, lints and shared vectors
         run: |
           cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --locked
+          cargo check -p ever-module-repository-sea-orm --no-default-features --locked
+          cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+          cargo test --workspace --all-features --locked
       - name: Install package manager
         run: npm install --global pnpm@12.29.0 --ignore-scripts --no-audit --no-fund
       - name: Verify provisioned release inputs

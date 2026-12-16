@@ -48,6 +48,28 @@ function sqlite(db) {
   };
 }
 
+test('shared scope cases return only the selected organization across both branches', async () => {
+  const cases = require('../../../spec/repository-sea-orm/vectors/rows.json');
+  expect(cases).toHaveLength(13);
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec(`CREATE TABLE item (
+      tenantId TEXT NOT NULL, organizationId TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL,
+      PRIMARY KEY (tenantId, organizationId, id)
+    )`);
+    const repo = createScopedRepository('organization', sqlite(db));
+    for (const { scope, id, body } of cases) {
+      await repo.insert(ctx(...scope), { id, name: body });
+    }
+    const affected = await repo.update(ctx('t0', 'west'), [{ id: 'missing' }, { id: 'same' }], { name: 'edited' });
+    expect(affected).toBe(1);
+    for (const { scope: [tenantId, organizationId], id, visible } of cases) {
+      const rows = await repo.find(ctx(tenantId, organizationId), [{ name: 'never' }, { id }]);
+      expect(rows).toEqual([{ tenantId, organizationId, id, name: visible }]);
+    }
+  } finally { db.close(); }
+});
+
 test('identical keys in other tenants and organizations survive mixed-branch writes', async () => {
   const db = new DatabaseSync(':memory:');
   try {
