@@ -24,6 +24,12 @@ jobs:
           package-manager-cache: false
       - name: Install package manager
         run: npm install --global pnpm@12.29.0 --ignore-scripts --no-audit --no-fund
+      - name: Verify provisioned release inputs
+        shell: bash
+        run: |
+          if [ -d /opt/release-inputs ]; then
+            node tools/release-inputs.mjs /opt/release-inputs
+          fi
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify public contracts and both JavaScript formats

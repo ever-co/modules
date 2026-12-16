@@ -4,6 +4,10 @@ Independent NestJS host contracts and modules. Applications supply their own ten
 
 [Package catalogue](CATALOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
+## Release inputs
+
+The workspace accepts only exact versions of external primitives listed in [the release manifest](tools/release-inputs.mjs). To stage private dependencies, obtain the approved tarballs from an authorized registry reader and run `node tools/release-inputs.mjs <archive-directory>`. The helper checks each SHA-512 digest before writing under the ignored `.artifacts` directory. It never requests credentials or overwrites a different release. Keep registry settings and tarballs outside version control.
+
 ## Local verification
 
 Use Node.js 26.15.0 or later and pnpm 12.29.0.
