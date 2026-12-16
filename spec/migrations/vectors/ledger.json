@@ -1,0 +1,462 @@
+{
+  "identifiers": [
+    {
+      "driver": "postgres",
+      "name": "bid\"line",
+      "expected": "\"bid\"\"line\""
+    },
+    {
+      "driver": "postgresql",
+      "name": "_item",
+      "expected": "\"_item\""
+    },
+    {
+      "driver": "mysql",
+      "name": "a`b",
+      "expected": "`a``b`"
+    },
+    {
+      "driver": "mariadb",
+      "name": "table",
+      "expected": "`table`"
+    },
+    {
+      "driver": "sqlite",
+      "name": "order",
+      "expected": "\"order\""
+    },
+    {
+      "driver": "better-sqlite3",
+      "name": "a b",
+      "expected": "\"a b\""
+    },
+    {
+      "driver": "sqlite",
+      "name": "\ufeffhead",
+      "expected": null
+    },
+    {
+      "driver": "postgres",
+      "name": "end\u00a0",
+      "expected": null
+    },
+    {
+      "driver": "postgres",
+      "name": "\u0085c",
+      "expected": "\"\u0085c\""
+    },
+    {
+      "driver": "mysql",
+      "name": "",
+      "expected": null
+    },
+    {
+      "driver": "sqlite",
+      "name": "table",
+      "expected": null
+    },
+    {
+      "driver": "SQLite",
+      "name": "entry",
+      "expected": null
+    },
+    {
+      "driver": "oracle",
+      "name": "entry",
+      "expected": null
+    },
+    {
+      "driver": "mysql",
+      "name": "user\"name",
+      "expected": "`user\"name`"
+    },
+    {
+      "driver": "postgres",
+      "name": "  table  ",
+      "expected": null
+    },
+    {
+      "driver": "mysql",
+      "name": "schema.table",
+      "expected": null
+    },
+    {
+      "driver": "sqlite",
+      "name": "tab\u0000le",
+      "expected": null
+    },
+    {
+      "driver": "postgres",
+      "name": "café",
+      "expected": "\"café\""
+    },
+    {
+      "driver": "sqlite",
+      "name": "table\u001f",
+      "expected": null
+    }
+  ],
+  "records": {
+    "base": {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "stock": {
+      "id": "B2",
+      "owner": "stock",
+      "timestamp": 2,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "tax": {
+      "id": "a-1",
+      "owner": "tax-v2",
+      "timestamp": 2,
+      "checksum": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "extra": {
+      "id": "x",
+      "owner": "stock",
+      "timestamp": 3,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "ownerDrift": {
+      "id": "base.1",
+      "owner": "base",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "timeDrift": {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 2,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "digestDrift": {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "plans": [
+    {
+      "release": [],
+      "history": [],
+      "pending": []
+    },
+    {
+      "release": [
+        "tax",
+        "stock",
+        "base"
+      ],
+      "history": [],
+      "pending": [
+        "base",
+        "stock",
+        "tax"
+      ]
+    },
+    {
+      "release": [
+        "tax",
+        "base",
+        "stock"
+      ],
+      "history": [
+        "base"
+      ],
+      "pending": [
+        "stock",
+        "tax"
+      ]
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "pending": []
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "base",
+        "stock"
+      ],
+      "pending": [
+        "tax"
+      ]
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "base",
+        "tax"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "stock",
+        "base"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "ownerDrift"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "timeDrift"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "digestDrift"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "base",
+        "stock",
+        "tax",
+        "extra"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base",
+        "stock",
+        "tax"
+      ],
+      "history": [
+        "base",
+        "base"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base",
+        "ownerDrift"
+      ],
+      "history": [],
+      "pending": null
+    },
+    {
+      "release": [
+        "stock",
+        "stock"
+      ],
+      "history": [],
+      "pending": null
+    },
+    {
+      "release": [],
+      "history": [
+        "base"
+      ],
+      "pending": null
+    }
+  ],
+  "invalid": [
+    {
+      "id": "",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "-name",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": ".name",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "tab/name",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "two words",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "m\n",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "名",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "Abcd",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "v--a",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "x-",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "0",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "-v",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "m_1",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "c.1",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "m\n",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 0,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": -1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1.5,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 9007199254740992,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": ""
+    }
+  ]
+}
