@@ -17,6 +17,20 @@ test('rejects undeclared imports, product namespaces, deep links, and unused dep
   expect(checkPackage({ ...pkg, dependencies: { '@ever-co/money': '0.1.0' } }, ['@ever-co/money'], known)).toEqual([]);
 });
 
+test('only the TypeORM kit binding may use its optional top-level peer', () => {
+  const pkg = {
+    name: '@ever-co/nestjs-typeorm', nx: { tags: ['layer:kit'] },
+    peerDependencies: { typeorm: '^1.1.2' }, peerDependenciesMeta: { typeorm: { optional: true } },
+  };
+  const errors = (overrides, spec = 'typeorm') => checkPackage({ ...pkg, ...overrides }, [spec], new Map());
+  expect(errors({})).toEqual([]);
+  expect(errors({ name: '@ever-co/nestjs-orm' })).toContainEqual(expect.stringContaining('forbidden'));
+  expect(errors({ dependencies: { typeorm: '1' } })).toContainEqual(expect.stringContaining('forbidden'));
+  expect(errors({ peerDependenciesMeta: {} })).toContainEqual(expect.stringContaining('forbidden'));
+  expect(errors({}, 'typeorm/driver/mysql')).toContainEqual(expect.stringContaining('forbidden'));
+  expect(errors({}, '@mikro-orm/core')).toContainEqual(expect.stringContaining('forbidden'));
+});
+
 describe('auditImports', () => {
   test('import declarations in occurrence order', () => {
     const source = `
