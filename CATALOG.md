@@ -5,6 +5,7 @@
 | [@ever-co/nestjs-access](packages/nestjs-access/README.md) | 0.1.0 | Scoped permission and feature checks for protected operations | @ever-co/nestjs-context@workspace:^ |
 | [@ever-co/nestjs-context](packages/nestjs-context/README.md) | 0.1.0 | Immutable actor and tenant context for requests and background jobs | None |
 | [@ever-co/nestjs-events](packages/nestjs-events/README.md) | 0.1.0 | Scoped immutable event envelopes and delivery contracts | None |
+| [@ever-co/nestjs-http](packages/nestjs-http/README.md) | 0.1.0 | HTTP error translation, request decoding and bounded pagination for NestJS hosts | @nestjs/common@^12.0.0 (peer) |
 | [@ever-co/nestjs-migrations](packages/nestjs-migrations/README.md) | 0.1.0 | Deterministic migration plans, SQL identifiers and a locked release runner | None |
 | [@ever-co/nestjs-mikro-orm](packages/nestjs-mikro-orm/README.md) | 0.1.0 | Transaction-bound MikroORM repositories with scoped composite keys | @ever-co/nestjs-orm@workspace:^, @ever-co/nestjs-tenancy@workspace:^, @mikro-orm/core@^6.6.17 \|\| ^7.2.14 (peer) |
 | [@ever-co/nestjs-module](packages/nestjs-module/README.md) | 0.1.0 | Host-scoped plugin registration with deterministic dependency ordering | @ever-co/nestjs-access@workspace:^, @ever-co/nestjs-migrations@workspace:^, @nestjs/common@^12.0.0 (peer) |
