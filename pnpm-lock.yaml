@@ -250,6 +250,12 @@ importers:
         specifier: 26.6.12
         version: 26.6.12
 
+  packages/nestjs-tenancy:
+    dependencies:
+      '@ever-co/nestjs-context':
+        specifier: workspace:^
+        version: link:../nestjs-context
+
   packages/nestjs-testing: {}
 
 packages:

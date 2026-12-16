@@ -7,4 +7,5 @@
 | [@ever-co/nestjs-events](packages/nestjs-events/README.md) | 0.1.0 | Scoped immutable event envelopes and delivery contracts | None |
 | [@ever-co/nestjs-migrations](packages/nestjs-migrations/README.md) | 0.1.0 | Deterministic migration plans, SQL identifiers and a locked release runner | None |
 | [@ever-co/nestjs-module](packages/nestjs-module/README.md) | 0.1.0 | Host-scoped plugin registration with deterministic dependency ordering | @ever-co/nestjs-access@workspace:^, @ever-co/nestjs-migrations@workspace:^, @nestjs/common@^12.0.0 (peer) |
+| [@ever-co/nestjs-tenancy](packages/nestjs-tenancy/README.md) | 0.1.0 | Scope every equality branch and write to an authenticated tenant or organization | @ever-co/nestjs-context@workspace:^ |
 | [@ever-co/nestjs-testing](packages/nestjs-testing/README.md) | 0.1.0 | Deterministic schema comparisons for module integration tests | None |
