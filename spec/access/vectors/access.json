@@ -1,0 +1,680 @@
+{
+  "registration": [
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.view"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.edit"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.delete"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.add-item"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.remove-item"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.update-quantity"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.checkout"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.apply-coupon"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.clear"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.view-items"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.add-item-to-cart"
+      ],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart--view"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.View"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.view\n"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.vièw"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart."
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.view."
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart..read"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.*"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.1"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "other.view"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.-a"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.a--b"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.b-"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.a._"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.商品"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.A"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart. view"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.read "
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        ".cart.view"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        ""
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "1",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart-",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "-cart",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "Cart",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "c--t",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "ca.rt",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "é",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "",
+      "permissions": [],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.update.v2",
+        "cart.stock-1.read"
+      ],
+      "features": [
+        "cart.flag-a.early"
+      ],
+      "valid": true
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.read",
+        "cart.read"
+      ],
+      "features": [],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [
+        "cart.read"
+      ],
+      "features": [
+        "cart.read"
+      ],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [],
+      "features": [
+        "cart.enabled",
+        "cart.enabled"
+      ],
+      "valid": false
+    },
+    {
+      "namespace": "cart",
+      "permissions": [],
+      "features": [],
+      "valid": true
+    },
+    {
+      "namespace": "stock-v2",
+      "permissions": [
+        "stock-v2.read-2"
+      ],
+      "features": [],
+      "valid": true
+    }
+  ],
+  "checks": [
+    {
+      "allOf": [
+        "cart.read"
+      ],
+      "features": [],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [
+        "cart.read"
+      ],
+      "allowed": true
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [
+        "cart.read",
+        "cart.write"
+      ],
+      "allowed": true
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled"
+      ],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [
+        "cart.read",
+        "cart.write",
+        "cart.enabled"
+      ],
+      "allowed": true
+    },
+    {
+      "allOf": [
+        "cart.write",
+        "cart.read"
+      ],
+      "features": [
+        "cart.beta",
+        "cart.enabled"
+      ],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [
+        "cart.write",
+        "cart.read",
+        "cart.beta",
+        "cart.enabled"
+      ],
+      "allowed": true
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.read"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.enabled"
+      ],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [
+        "cart.read",
+        "cart.read",
+        "cart.enabled",
+        "cart.enabled"
+      ],
+      "allowed": true
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.read",
+      "failure": "deny",
+      "visited": [
+        "cart.read"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.write",
+      "failure": "deny",
+      "visited": [
+        "cart.read",
+        "cart.write"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.enabled",
+      "failure": "deny",
+      "visited": [
+        "cart.read",
+        "cart.write",
+        "cart.enabled"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.beta",
+      "failure": "deny",
+      "visited": [
+        "cart.read",
+        "cart.write",
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.read",
+      "failure": "error",
+      "visited": [
+        "cart.read"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.write",
+      "failure": "error",
+      "visited": [
+        "cart.read",
+        "cart.write"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.enabled",
+      "failure": "error",
+      "visited": [
+        "cart.read",
+        "cart.write",
+        "cart.enabled"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.write"
+      ],
+      "features": [
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "missing": false,
+      "failAt": "cart.beta",
+      "failure": "error",
+      "visited": [
+        "cart.read",
+        "cart.write",
+        "cart.enabled",
+        "cart.beta"
+      ],
+      "allowed": false
+    },
+    {
+      "allOf": [],
+      "features": [],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [],
+      "allowed": false
+    },
+    {
+      "allOf": [],
+      "features": [
+        "cart.enabled"
+      ],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.enabled"
+      ],
+      "features": [],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read"
+      ],
+      "features": [
+        "cart.read"
+      ],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read",
+        "cart.missing"
+      ],
+      "features": [],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read"
+      ],
+      "features": [
+        "cart.enabled",
+        "other.hidden"
+      ],
+      "missing": false,
+      "failAt": "",
+      "failure": "",
+      "visited": [],
+      "allowed": false
+    },
+    {
+      "allOf": [
+        "cart.read"
+      ],
+      "features": [
+        "cart.enabled"
+      ],
+      "missing": true,
+      "failAt": "",
+      "failure": "",
+      "visited": [],
+      "allowed": false
+    }
+  ]
+}
