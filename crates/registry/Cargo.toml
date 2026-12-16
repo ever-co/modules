@@ -1,0 +1,20 @@
+[package]
+name = "ever-module-registry"
+version = "0.1.0"
+description = "Host-local plugin registration with deterministic dependency and migration order"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ever-module-access = { version = "0.1.0", path = "../access" }
+ever-module-migrations = { version = "0.1.0", path = "../migrations" }
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true

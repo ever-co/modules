@@ -51,7 +51,7 @@ function generateCatalogContent(packages) {
     assert.match(crate.name, /^ever-module-[a-z][a-z0-9-]*$/);
     for (const file of ['README.md', 'CHANGELOG.md', 'src/lib.rs']) assert(existsSync(join(dir, file)), file);
     const adapter = name === 'repository-sea-orm';
-    const twins = adapter ? ['typeorm', 'mikro-orm'] : [name];
+    const twins = adapter ? ['typeorm', 'mikro-orm'] : [name === 'registry' ? 'module' : name];
     for (const id of twins) {
       const twin = sortedPackages.find(pkg => pkg.name === '@ever-co/nestjs-' + id);
       assert.equal(twin?.version, crate.version, 'Mismatched or missing TypeScript twin for ' + crate.name);

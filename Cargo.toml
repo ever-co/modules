@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/access", "crates/context", "crates/migrations", "crates/repository-sea-orm"]
+members = ["crates/access", "crates/context", "crates/migrations", "crates/registry", "crates/repository-sea-orm"]
 
 [workspace.package]
 edition = "2024"
