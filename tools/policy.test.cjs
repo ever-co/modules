@@ -31,6 +31,20 @@ test('only the TypeORM kit binding may use its optional top-level peer', () => {
   expect(errors({}, '@mikro-orm/core')).toContainEqual(expect.stringContaining('forbidden'));
 });
 
+test('only the structural MikroORM binding can declare core without a direct import', () => {
+  const pkg = {
+    name: '@ever-co/nestjs-mikro-orm', nx: { tags: ['layer:kit'] },
+    peerDependencies: { '@mikro-orm/core': '^7.2.14' }, peerDependenciesMeta: { '@mikro-orm/core': { optional: true } },
+  };
+  const errors = (overrides, imports = []) => checkPackage({ ...pkg, ...overrides }, imports, new Map());
+  expect(errors({})).toEqual([]);
+  expect(errors({ name: '@ever-co/nestjs-orm' })).toContainEqual(expect.stringContaining('unused'));
+  expect(errors({ dependencies: { '@mikro-orm/core': '7' } })).toContainEqual(expect.stringContaining('optional peer'));
+  expect(errors({ peerDependenciesMeta: {} })).toContainEqual(expect.stringContaining('optional peer'));
+  expect(errors({}, ['@mikro-orm/core'])).toContainEqual(expect.stringContaining('forbidden'));
+  expect(errors({}, ['@mikro-orm/sqlite'])).toContainEqual(expect.stringContaining('forbidden'));
+});
+
 describe('auditImports', () => {
   test('import declarations in occurrence order', () => {
     const source = `
