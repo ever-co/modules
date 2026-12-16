@@ -1,0 +1,433 @@
+{
+  "graphs": [
+    "abc",
+    "bac",
+    "bca",
+    "bca",
+    "abc",
+    null,
+    "cab",
+    null,
+    "acb",
+    "cba",
+    "cab",
+    "cba",
+    "acb",
+    null,
+    "cab",
+    null,
+    "abc",
+    "bac",
+    null,
+    null,
+    "abc",
+    null,
+    null,
+    null,
+    "acb",
+    null,
+    null,
+    null,
+    "acb",
+    null,
+    null,
+    null,
+    "abc",
+    "bac",
+    "bca",
+    "bca",
+    "abc",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "abc",
+    "bac",
+    null,
+    null,
+    "abc",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "invalid": [
+    [
+      {
+        "namespace": "a"
+      },
+      {
+        "namespace": "a"
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "missing"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "a"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "b",
+          "b"
+        ]
+      },
+      {
+        "namespace": "b"
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "b"
+        ]
+      },
+      {
+        "namespace": "b",
+        "requires": [
+          "a"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "b.thing"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "b-"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "a_1"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "B"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "-x"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "b--b"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "requires": [
+          "b\n"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          ""
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "1table"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "x.name"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "order row"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "bad-name"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "tab\n"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "é"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "a$b"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "row",
+          "ROW"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "row",
+          "row"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "entities": [
+          "ROW"
+        ]
+      },
+      {
+        "namespace": "b",
+        "entities": [
+          "row"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "permissions": [
+          "b.read"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "permissions": [
+          "a.read"
+        ],
+        "features": [
+          "a.read"
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "migrations": [
+          {
+            "owner": "b",
+            "id": "m1",
+            "timestamp": 1
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "migrations": [
+          {
+            "owner": "a",
+            "id": "m1",
+            "timestamp": 1
+          },
+          {
+            "owner": "a",
+            "id": "m1",
+            "timestamp": 2
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "namespace": "a",
+        "migrations": [
+          {
+            "owner": "a",
+            "id": "m1",
+            "timestamp": 1
+          }
+        ]
+      },
+      {
+        "namespace": "b",
+        "migrations": [
+          {
+            "owner": "b",
+            "id": "m1",
+            "timestamp": 2
+          }
+        ]
+      }
+    ]
+  ],
+  "release": {
+    "manifests": [
+      {
+        "namespace": "shop",
+        "requires": [
+          "stock",
+          "cart"
+        ],
+        "permissions": [
+          "shop.read"
+        ],
+        "features": [
+          "shop.enabled"
+        ],
+        "schema": "type Shop { name: String }",
+        "entities": [
+          "shop_row"
+        ],
+        "migrations": [
+          {
+            "id": "m9",
+            "owner": "shop",
+            "timestamp": 25
+          },
+          {
+            "id": "m2",
+            "owner": "shop",
+            "timestamp": 15
+          }
+        ]
+      },
+      {
+        "namespace": "tax",
+        "entities": [
+          "_tax"
+        ]
+      },
+      {
+        "namespace": "cart",
+        "requires": [
+          "catalog"
+        ],
+        "entities": [
+          "cart_head",
+          "cart_row"
+        ],
+        "migrations": [
+          {
+            "id": "m1",
+            "owner": "cart",
+            "timestamp": 15
+          }
+        ]
+      },
+      {
+        "namespace": "catalog",
+        "entities": [
+          "CatalogItem"
+        ],
+        "migrations": [
+          {
+            "id": "m3",
+            "owner": "catalog",
+            "timestamp": 20
+          }
+        ]
+      },
+      {
+        "namespace": "stock",
+        "requires": [
+          "catalog"
+        ],
+        "entities": [
+          "stock_1"
+        ]
+      }
+    ],
+    "order": [
+      "catalog",
+      "cart",
+      "stock",
+      "shop",
+      "tax"
+    ],
+    "migrations": [
+      "m1",
+      "m2",
+      "m3",
+      "m9"
+    ]
+  }
+}
