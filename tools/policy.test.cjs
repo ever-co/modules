@@ -8,13 +8,13 @@ beforeAll(async () => {
 
 test('rejects undeclared imports, product namespaces, deep links, and unused dependencies', () => {
   const pkg = { name: '@ever-co/checkout', nx: { tags: ['layer:primitive'] },
-    dependencies: { '@ever-co/money': '0.1.0', 'typeorm': '1' } };
-  const known = new Map([['@ever-co/money', 'primitive'], ['@ever-co/nestjs-context', 'kit']]);
-  const errors = checkPackage(pkg, ['@ever-co/money/src/money', 'node:fs/promises', '@gauzy/core', '@ever-co/nestjs-context'], known);
-  for (const spec of ['@ever-co/money/src/money', 'node:fs', '@gauzy/core', 'typeorm', '@ever-co/nestjs-context']) {
+    dependencies: { '@ever-co/example': '0.1.0', 'typeorm': '1' } };
+  const known = new Map([['@ever-co/example', 'primitive'], ['@ever-co/nestjs-context', 'kit']]);
+  const errors = checkPackage(pkg, ['@ever-co/example/src/money', 'node:fs/promises', '@gauzy/core', '@ever-co/nestjs-context'], known);
+  for (const spec of ['@ever-co/example/src/money', 'node:fs', '@gauzy/core', 'typeorm', '@ever-co/nestjs-context']) {
     expect(errors.some(e => e.includes(spec))).toBe(true);
   }
-  expect(checkPackage({ ...pkg, dependencies: { '@ever-co/money': '0.1.0' } }, ['@ever-co/money'], known)).toEqual([]);
+  expect(checkPackage({ ...pkg, dependencies: { '@ever-co/example': '0.1.0' } }, ['@ever-co/example'], known)).toEqual([]);
 });
 
 test('only the TypeORM kit binding may use its optional top-level peer', () => {

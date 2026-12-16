@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
 import { isBuiltin } from 'node:module';
+import { releases } from './release-inputs.mjs';
+
+const externalPrimitives = new Map(releases.map(({ name, version }) => [name, version]));
 
 const permitted = {
   primitive: ['primitive'],
@@ -21,6 +24,7 @@ export function checkPackage(pkg, imports, known) {
   const diagnostics = [];
   const fail = message => diagnostics.push(pkg.name + ': ' + message);
   const layer = layerOf(pkg);
+  if (externalPrimitives.has(pkg.name)) fail('cannot shadow a released primitive');
   const declared = new Set(Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies }));
   const used = new Set();
   const vendors = new Set();
@@ -34,6 +38,13 @@ export function checkPackage(pkg, imports, known) {
     if (!declared.has(base)) fail('undeclared dependency ' + spec);
     if (/^@(gauzy|ever-works|ever-demand)\//.test(base)) {
       fail('product dependency ' + spec);
+    } else if (externalPrimitives.has(base)) {
+      if (known.has(base)) fail('workspace shadows a released primitive ' + base);
+      if (spec !== base) fail('non-public subpath ' + spec);
+      if (pkg.dependencies?.[base] !== externalPrimitives.get(base) ||
+          Object.hasOwn(pkg.optionalDependencies ?? {}, base) || Object.hasOwn(pkg.peerDependencies ?? {}, base)) {
+        fail('expected exact released dependency ' + base + '@' + externalPrimitives.get(base));
+      }
     } else if (base.startsWith('@ever-co/')) {
       if (!permitted[layer].includes(known.get(base))) fail('unknown or incompatible layer ' + spec);
       if (spec !== base && !['/rest', '/graphql', '/node'].includes(spec.slice(base.length))) {
