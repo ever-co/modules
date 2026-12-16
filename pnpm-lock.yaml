@@ -232,6 +232,8 @@ importers:
 
   packages/nestjs-events: {}
 
+  packages/nestjs-migrations: {}
+
   packages/nestjs-testing: {}
 
 packages:
