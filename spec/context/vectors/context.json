@@ -1,0 +1,1669 @@
+[
+  {
+    "input": null,
+    "error": "context"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-us",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "EN_US",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "fr",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "fr",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "FR",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "fr",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "read",
+        "write",
+        "read"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "read",
+        "write"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "admin",
+        "admin",
+        "admin"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "admin"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "a",
+        "b",
+        "c",
+        "b",
+        "a"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "a",
+        "b",
+        "c"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "x",
+        "y",
+        "x"
+      ],
+      "locale": "zh-Hans-CN",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "x",
+        "y"
+      ],
+      "locale": "zh-Hans-CN",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "  ",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "a\nb",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": null,
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "actor"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "actor.id"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "u1",
+        "kind": "admin"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "actor.kind"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "a",
+        "a"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "a"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "a\nb"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "permissions"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "invalid-locale",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "invalid-locale",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": ""
+    },
+    "error": "correlationId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "c\r"
+    },
+    "error": "correlationId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "iw-il",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "he-IL",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "in-ID",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "id-ID",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "zh-hant-tw",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "zh-Hant-TW",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "sr-latn-rs",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "sr-Latn-RS",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-u-ca-gregory",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-u-ca-gregory",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "de-DE-u-co-phonebk",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "de-DE-u-co-phonebk",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "es-419",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "es-419",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "und",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "und",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": null,
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US-x-note",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US-x-note",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en_US",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "@",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en--US",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "i-klingon",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-12",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "fr-fr",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "fr-FR",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-1234-dupe-dupe",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "root",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-abcde-abcde",
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-UK",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-GB",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "es-X-STORE",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "es-x-store",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "\ufeffid",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "id\ufeff",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "id\u0000x",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "\u00a0id",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "x\u0085y",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "x\u007fy",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "x y",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "x y",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "数据",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "数据",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "id-🌍",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "id-🌍",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "ACME",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "ACME",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": 1,
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": null,
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "organizationId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": " org",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "organizationId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "organizationId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "service",
+        "id": "svc",
+        "extra": true
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12",
+      "foo": "extra"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "svc",
+        "kind": "service"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "READ",
+        "read",
+        "read",
+        "READ",
+        "edit"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "READ",
+        "read",
+        "edit"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        null
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "permissions"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        ""
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "permissions"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        " write"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "permissions"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": "write",
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "permissions"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "system",
+        "id": "scheduler"
+      },
+      "permissions": [],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "scheduler",
+        "kind": "system"
+      },
+      "permissions": [],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "who\t"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "actor.id"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "service",
+        "id": "svc"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "id": "svc",
+        "kind": "service"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "no\nway"
+    },
+    "error": "correlationId"
+  },
+  {
+    "input": {
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "tenantId"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "expected": {
+      "tenantId": "tenant-a",
+      "actor": {
+        "id": "actor-7",
+        "kind": "user"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    }
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "actor"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "locale": "en-US",
+      "correlationId": "request-12"
+    },
+    "error": "permissions"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "correlationId": "request-12"
+    },
+    "error": "locale"
+  },
+  {
+    "input": {
+      "tenantId": "tenant-a",
+      "organizationId": "org-one",
+      "actor": {
+        "kind": "user",
+        "id": "actor-7"
+      },
+      "permissions": [
+        "stock.view",
+        "stock.manage"
+      ],
+      "locale": "en-US"
+    },
+    "error": "correlationId"
+  }
+]

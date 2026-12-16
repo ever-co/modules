@@ -1,6 +1,6 @@
 # Ever Modules
 
-Independent NestJS host contracts and modules. Applications supply their own tenant, actor, authorization, configuration and transaction boundaries.
+Independent NestJS and Rust host contracts and modules. Applications supply their own tenant, actor, authorization, configuration and transaction boundaries.
 
 [Package catalogue](CATALOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -11,6 +11,14 @@ The workspace accepts only exact versions of external primitives listed in [the 
 ## Local verification
 
 Use Node.js 26.15.0 or later and pnpm 12.29.0. Stage the approved archives before the first install. In CI, a trusted runner must supply these files in `/opt/release-inputs`. Builds without the archives stop before installation.
+
+Install Rust with rustup using the pinned toolchain. The catalogue reads locked Cargo metadata. Rust host crates live in `crates/`, use the `ever-module-` prefix and share behavioral examples with the corresponding TypeScript packages in `spec/`. Run the following before proposing a change.
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
 
 ```sh
 pnpm install --frozen-lockfile

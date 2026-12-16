@@ -1,0 +1,19 @@
+[package]
+name = "ever-module-context"
+version = "0.1.0"
+description = "Explicit request and job context with tenant, actor and permission boundaries"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+icu_locale.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
