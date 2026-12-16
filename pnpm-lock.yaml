@@ -230,6 +230,8 @@ importers:
 
   packages/nestjs-context: {}
 
+  packages/nestjs-testing: {}
+
 packages:
 
   '@babel/code-frame@7.29.17':
