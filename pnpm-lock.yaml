@@ -184,6 +184,8 @@ settings:
 overrides:
   '@ever-co/money@0.1.1': file:./.artifacts/money-0.1.1.tgz
   '@ever-co/errors@0.1.0': file:./.artifacts/errors-0.1.0.tgz
+  '@ever-co/pagination@0.1.0': file:./.artifacts/pagination-0.1.0.tgz
+  '@ever-co/query@0.1.0': file:./.artifacts/query-0.1.0.tgz
   glob@<15.0.5: 15.0.5
   minimatch@<11.0.13: 11.0.13
 
@@ -324,6 +326,31 @@ importers:
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
+
+  packages/nestjs-query:
+    dependencies:
+      '@ever-co/nestjs-context':
+        specifier: workspace:^
+        version: link:../nestjs-context
+      '@ever-co/query':
+        specifier: file:../../.artifacts/query-0.1.0.tgz
+        version: file:.artifacts/query-0.1.0.tgz
+    devDependencies:
+      '@mikro-orm/core':
+        specifier: 7.2.14
+        version: 7.2.14
+      '@mikro-orm/sqlite':
+        specifier: 7.2.14
+        version: 7.2.14(@mikro-orm/core@7.2.14)
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      sql.js:
+        specifier: 1.17.0
+        version: 1.17.0
+      typeorm:
+        specifier: 1.1.4
+        version: 1.1.4(better-sqlite3@13.2.0)(sql.js@1.17.0)(supports-color@8.1.1)
 
   packages/nestjs-tenancy:
     dependencies:
@@ -585,6 +612,14 @@ packages:
   '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
     resolution: {integrity: sha512-ds8jSwpfinu1idWXU3z7/zhy+R3/ottTa6VgxSx66UNeiLqCjWv6zaewcUlAz9tzBv5LqBSfTfFbjyBj/UkdRQ==, tarball: file:.artifacts/money-0.1.1.tgz}
     version: 0.1.1
+
+  '@ever-co/pagination@file:.artifacts/pagination-0.1.0.tgz':
+    resolution: {integrity: sha512-G3VZ9SluuFAJAuLE2G7H2B6XzUvxzHYxymyATAyNim4v7swZ52s98NpDNRXcxIF3O466ry13rUSJMn8Vn3W51Q==, tarball: file:.artifacts/pagination-0.1.0.tgz}
+    version: 0.1.0
+
+  '@ever-co/query@file:.artifacts/query-0.1.0.tgz':
+    resolution: {integrity: sha512-8Nc/GIvfu82OxTIOaY52QlHYsOIFQH7AsZS0bH6PxNqgP+zmX/kFy25ujkSgEJOGG9QMX93SQ6YIIHXFwn4CjQ==, tarball: file:.artifacts/query-0.1.0.tgz}
+    version: 0.1.0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3190,6 +3225,15 @@ snapshots:
   '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
     dependencies:
       '@ever-co/errors': file:.artifacts/errors-0.1.0.tgz
+
+  '@ever-co/pagination@file:.artifacts/pagination-0.1.0.tgz':
+    dependencies:
+      '@ever-co/errors': file:.artifacts/errors-0.1.0.tgz
+
+  '@ever-co/query@file:.artifacts/query-0.1.0.tgz':
+    dependencies:
+      '@ever-co/errors': file:.artifacts/errors-0.1.0.tgz
+      '@ever-co/pagination': file:.artifacts/pagination-0.1.0.tgz
 
   '@humanfs/core@0.19.2':
     dependencies:

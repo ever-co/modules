@@ -17,6 +17,18 @@ export const releases = Object.freeze([
     "version": "0.1.1",
     "integrity": "sha512-ds8jSwpfinu1idWXU3z7/zhy+R3/ottTa6VgxSx66UNeiLqCjWv6zaewcUlAz9tzBv5LqBSfTfFbjyBj/UkdRQ==",
     "file": "money-0.1.1.tgz"
+  },
+  {
+    "name": "@ever-co/pagination",
+    "version": "0.1.0",
+    "integrity": "sha512-G3VZ9SluuFAJAuLE2G7H2B6XzUvxzHYxymyATAyNim4v7swZ52s98NpDNRXcxIF3O466ry13rUSJMn8Vn3W51Q==",
+    "file": "pagination-0.1.0.tgz"
+  },
+  {
+    "name": "@ever-co/query",
+    "version": "0.1.0",
+    "integrity": "sha512-8Nc/GIvfu82OxTIOaY52QlHYsOIFQH7AsZS0bH6PxNqgP+zmX/kFy25ujkSgEJOGG9QMX93SQ6YIIHXFwn4CjQ==",
+    "file": "query-0.1.0.tgz"
   }
 ].map(Object.freeze));
 
