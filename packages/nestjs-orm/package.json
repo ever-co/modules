@@ -1,0 +1,63 @@
+{
+  "name": "@ever-co/nestjs-orm",
+  "version": "0.1.0",
+  "description": "Transaction-bound scoped repositories, SQLite coordination and atomic outbox writes",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ever-co/modules.git",
+    "directory": "packages/nestjs-orm"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "api.md"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "module-sync": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "nx": {
+    "tags": [
+      "layer:kit"
+    ]
+  },
+  "scripts": {
+    "build": "node ../../tools/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ever-co/nestjs-context": "workspace:^",
+    "@ever-co/nestjs-events": "workspace:^",
+    "@ever-co/nestjs-tenancy": "workspace:^",
+    "@ever-co/nestjs-migrations": "workspace:^"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.0.0"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.7.0",
+    "@types/node": "26.6.12"
+  }
+}

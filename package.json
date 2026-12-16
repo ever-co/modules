@@ -13,7 +13,7 @@
     "typecheck": "nx run-many -t typecheck",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "reports": "node tools/catalog.mjs --write",
-    "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && node tools/catalog.mjs && node tools/smoke.mjs && node tools/host.cjs && node tools/registry-host.cjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && node tools/catalog.mjs && node tools/smoke.mjs && node tools/host.cjs && node tools/registry-host.cjs && node tools/orm-host.cjs",
     "affected": "nx affected -t typecheck build",
     "release:private": "node tools/release.mjs"
   },
