@@ -51,6 +51,15 @@ export function checkPackage(pkg, imports, known) {
     )) fail('forbidden dependency ' + spec);
   }
   if (vendors.size > 1) fail('multiple adapter vendors ' + [...vendors].join(', '));
+  // This binding consumes a caller-owned manager structurally. Its optional
+  // peer records the tested range without importing the driver's type graph.
+  if (layer === 'kit' && pkg.name === '@ever-co/nestjs-mikro-orm') {
+    const core = '@mikro-orm/core';
+    if (!pkg.peerDependencies?.[core] || pkg.peerDependenciesMeta?.[core]?.optional !== true ||
+        pkg.dependencies?.[core] || pkg.optionalDependencies?.[core]) {
+      fail('MikroORM core must be an optional peer');
+    } else used.add(core);
+  }
   for (const dep of declared) if (!used.has(dep)) fail('unused dependency ' + dep);
   return diagnostics;
 }

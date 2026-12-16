@@ -1,0 +1,68 @@
+{
+  "name": "@ever-co/nestjs-mikro-orm",
+  "version": "0.1.0",
+  "description": "Transaction-bound MikroORM repositories with scoped composite keys",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ever-co/modules.git",
+    "directory": "packages/nestjs-mikro-orm"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "api.md"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "module-sync": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "nx": {
+    "tags": [
+      "layer:kit"
+    ]
+  },
+  "scripts": {
+    "build": "node ../../tools/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ever-co/nestjs-orm": "workspace:^",
+    "@ever-co/nestjs-tenancy": "workspace:^"
+  },
+  "peerDependencies": {
+    "@mikro-orm/core": "^6.6.17 || ^7.2.14"
+  },
+  "peerDependenciesMeta": {
+    "@mikro-orm/core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@mikro-orm/core": "7.2.14",
+    "@mikro-orm/sqlite": "7.2.14",
+    "@nestjs/common": "12.7.0"
+  }
+}
