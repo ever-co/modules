@@ -10,7 +10,7 @@ The workspace accepts only exact versions of external primitives listed in [the 
 
 ## Local verification
 
-Use Node.js 26.15.0 or later and pnpm 12.29.0.
+Use Node.js 26.15.0 or later and pnpm 12.29.0. Stage the approved archives before the first install. In CI, a trusted runner must supply these files in `/opt/release-inputs`. Builds without the archives stop before installation.
 
 ```sh
 pnpm install --frozen-lockfile
