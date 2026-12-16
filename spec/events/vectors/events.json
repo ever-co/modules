@@ -1,0 +1,599 @@
+{
+  "metadata": {
+    "scope": {
+      "tenantId": "north",
+      "organizationId": "store"
+    },
+    "eventId": "evt-1",
+    "correlationId": "run-1",
+    "type": "order.submitted",
+    "version": 1,
+    "occurredAt": "2024-02-29T23:59:59.999Z"
+  },
+  "rows": [
+    {
+      "patch": {
+        "type": "user.created"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "user.deleted"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "order.placed"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "order.shipped"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "payment.processed"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "payment.failed"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "inventory.updated"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "notification.sent"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "audit.log"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "session.expired"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "config.changed"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "health.check"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "import.started"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "import.completed"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "export.failed"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "a.b"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "order-v2.item-9.changed"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "a1.b-0-c"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "a1.b0"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "z.abc.foo-1a"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "type": "a"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "Order.created"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "order.Created"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a..b"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.-a"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.2b"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.b."
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.b_2"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.é"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.a--b"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.a-"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a.b\n"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "type": "a. b"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "北"
+        }
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "e a",
+          "organizationId": "org-2"
+        }
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "​"
+        }
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": ""
+        }
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "north",
+          "organizationId": ""
+        }
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "north",
+          "organizationId": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "﻿north"
+        }
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "north "
+        }
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "scope": {
+          "tenantId": "nx"
+        }
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "scope": {}
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "version": 0
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "version": -1
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "version": 1.5
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "version": 9007199254740992
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "version": "1"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "version": null
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "version": 9007199254740991
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "version": 3
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "eventId": ""
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "eventId": "x\n"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "eventId": "ab"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "eventId": "éx"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "eventId": " x"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "correlationId": ""
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "correlationId": null
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "correlationId": "x\u0000y"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "correlationId": "x﻿"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "0000-02-29T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "0001-01-01T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "0100-02-28T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "0400-02-29T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "2000-02-29T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "9999-12-31T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-04-30T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "1900-02-28T00:00:00.000Z"
+      },
+      "valid": true
+    },
+    {
+      "patch": {
+        "occurredAt": "0000-00-01T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "0001-02-29T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "0100-02-29T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "1900-02-29T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-04-31T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-13-01T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2026-02-00T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "２０２６-01-01T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2023-02-29T00:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T24:00:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T00:60:00.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T00:00:60.000Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T00:00:00Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T00:00:00.0Z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T00:00:00.000+00:00"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T00:00:00.000z"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T00:00:00.000Z\n"
+      },
+      "valid": false
+    },
+    {
+      "patch": {
+        "occurredAt": "2024-01-01T01:02:03.0éZ"
+      },
+      "valid": false
+    }
+  ],
+  "payloads": [
+    null,
+    [],
+    {},
+    true,
+    1.5,
+    "😀",
+    {
+      "__proto__": {
+        "tenantId": "other"
+      },
+      "constructor": "key"
+    },
+    {
+      "a": [
+        1,
+        2,
+        null,
+        "x",
+        {
+          "x": false
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "depth": 64,
+      "width": 0,
+      "valid": true
+    },
+    {
+      "depth": 65,
+      "width": 0,
+      "valid": false
+    },
+    {
+      "depth": 0,
+      "width": 99999,
+      "valid": true
+    },
+    {
+      "depth": 0,
+      "width": 100000,
+      "valid": false
+    }
+  ]
+}

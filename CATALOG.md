@@ -21,6 +21,7 @@
 | --- | --- | --- | --- |
 | [ever-module-access](crates/access/README.md) | 0.1.0 | Scoped permission and feature checks for protected operations | ever-module-context@^0.1.0 |
 | [ever-module-context](crates/context/README.md) | 0.1.0 | Explicit request and job context with tenant, actor and permission boundaries | icu_locale@^2.4.0, serde@^1 |
+| [ever-module-events](crates/events/README.md) | 0.1.0 | Scoped event snapshots and asynchronous delivery ports for plugin hosts | serde@^1, serde_json@^1 |
 | [ever-module-migrations](crates/migrations/README.md) | 0.1.0 | Verified migration plans and a host-locked release runner | None |
 | [ever-module-registry](crates/registry/README.md) | 0.1.0 | Host-local plugin registration with deterministic dependency and migration order | ever-module-access@^0.1.0, ever-module-migrations@^0.1.0 |
 | [ever-module-repository-sea-orm](crates/repository-sea-orm/README.md) | 0.1.0 | Scoped text repositories and transactional outbox writes for SeaORM | ever-module-context@^0.1.0, sea-orm@^2.0.4, tokio@^1.54.2 |
