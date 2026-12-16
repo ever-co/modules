@@ -44,6 +44,9 @@ export function checkPackage(pkg, imports, known) {
       if (/^(@nestjs\/|@mikro-orm\/|typeorm$|mongoose$)/.test(base)) fail('adapter framework ' + spec);
     } else if (layer === 'primitive' || !(
       base.startsWith('@nestjs/') || ['rxjs', 'reflect-metadata'].includes(base) ||
+      (layer === 'kit' && pkg.name === '@ever-co/nestjs-typeorm' && spec === 'typeorm' &&
+        pkg.peerDependencies?.typeorm && pkg.peerDependenciesMeta?.typeorm?.optional === true &&
+        !pkg.dependencies?.typeorm && !pkg.optionalDependencies?.typeorm) ||
       (layer === 'module' && (base.startsWith('@mikro-orm/') || ['graphql', 'typeorm'].includes(base)))
     )) fail('forbidden dependency ' + spec);
   }
