@@ -16,7 +16,7 @@ minimumReleaseAgeExclude:
   - '@nestjs/core@12.7.0'
   - '@nestjs/platform-express@12.7.0'
 overrides:
-  '@ever-co/money@0.1.1': file:./.artifacts/money-0.1.1.tgz
+  '@ever-co/money@0.1.2': file:./.artifacts/money-0.1.2.tgz
   '@ever-co/errors@0.1.0': file:./.artifacts/errors-0.1.0.tgz
   '@ever-co/pagination@0.1.0': file:./.artifacts/pagination-0.1.0.tgz
   '@ever-co/query@0.1.0': file:./.artifacts/query-0.1.0.tgz

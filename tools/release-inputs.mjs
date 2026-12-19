@@ -14,9 +14,9 @@ export const releases = Object.freeze([
   },
   {
     "name": "@ever-co/money",
-    "version": "0.1.1",
-    "integrity": "sha512-ds8jSwpfinu1idWXU3z7/zhy+R3/ottTa6VgxSx66UNeiLqCjWv6zaewcUlAz9tzBv5LqBSfTfFbjyBj/UkdRQ==",
-    "file": "money-0.1.1.tgz"
+    "version": "0.1.2",
+    "integrity": "sha512-BahhNbnvXTAiq7XKVHPU/Lg7yjQHATxDnf+41qPPRjUHPVnMFCSiBz7lq+uO/3Lqu31TQoMHCALD95HhutzY7A==",
+    "file": "money-0.1.2.tgz"
   },
   {
     "name": "@ever-co/pagination",

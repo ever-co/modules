@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@ever-co/money@0.1.1': file:./.artifacts/money-0.1.1.tgz
+  '@ever-co/money@0.1.2': file:./.artifacts/money-0.1.2.tgz
   '@ever-co/errors@0.1.0': file:./.artifacts/errors-0.1.0.tgz
   '@ever-co/pagination@0.1.0': file:./.artifacts/pagination-0.1.0.tgz
   '@ever-co/query@0.1.0': file:./.artifacts/query-0.1.0.tgz
@@ -233,8 +233,8 @@ importers:
   packages/money:
     dependencies:
       '@ever-co/money':
-        specifier: file:../../.artifacts/money-0.1.1.tgz
-        version: file:.artifacts/money-0.1.1.tgz
+        specifier: file:../../.artifacts/money-0.1.2.tgz
+        version: file:.artifacts/money-0.1.2.tgz
       '@ever-co/nestjs-module':
         specifier: workspace:^
         version: link:../nestjs-module
@@ -609,9 +609,9 @@ packages:
     resolution: {integrity: sha512-XPWM+QCS+dYpvhdfFuzoLaXTq6B0rTcNoUocJ7Hn0XlUFe9VpsQ2TN/7t0RhHcv2NRI9XL7mWCEzTiXibJ49Jg==, tarball: file:.artifacts/errors-0.1.0.tgz}
     version: 0.1.0
 
-  '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
-    resolution: {integrity: sha512-ds8jSwpfinu1idWXU3z7/zhy+R3/ottTa6VgxSx66UNeiLqCjWv6zaewcUlAz9tzBv5LqBSfTfFbjyBj/UkdRQ==, tarball: file:.artifacts/money-0.1.1.tgz}
-    version: 0.1.1
+  '@ever-co/money@file:.artifacts/money-0.1.2.tgz':
+    resolution: {integrity: sha512-BahhNbnvXTAiq7XKVHPU/Lg7yjQHATxDnf+41qPPRjUHPVnMFCSiBz7lq+uO/3Lqu31TQoMHCALD95HhutzY7A==, tarball: file:.artifacts/money-0.1.2.tgz}
+    version: 0.1.2
 
   '@ever-co/pagination@file:.artifacts/pagination-0.1.0.tgz':
     resolution: {integrity: sha512-G3VZ9SluuFAJAuLE2G7H2B6XzUvxzHYxymyATAyNim4v7swZ52s98NpDNRXcxIF3O466ry13rUSJMn8Vn3W51Q==, tarball: file:.artifacts/pagination-0.1.0.tgz}
@@ -3222,7 +3222,7 @@ snapshots:
 
   '@ever-co/errors@file:.artifacts/errors-0.1.0.tgz': {}
 
-  '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
+  '@ever-co/money@file:.artifacts/money-0.1.2.tgz':
     dependencies:
       '@ever-co/errors': file:.artifacts/errors-0.1.0.tgz
 
