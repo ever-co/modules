@@ -142,9 +142,15 @@ export function compareReleases({ rev, units, tags, published, excluded = [], re
         'release set; a version is never republished or retagged' +
         (kit && !tagged.some(tag => tag.version === entry.version) ? ' and has no tag ' + kit + '-v' + entry.version : ''));
     }
+    // Nothing published and no tag naming the manifest version is not a benign state. A crate in these
+    // repositories is private by construction: the workspace [workspace.package] sets `publish = false`,
+    // every crates/*/Cargo.toml inherits it with `publish.workspace = true`, and tools/catalog.mjs asserts
+    // "Crates must remain private" — so the crate's git tag *is* its release record, and for a package the
+    // published version is. A manifest version with neither is an unreleased version sitting in develop, so
+    // it falls through to FAIL UNRELEASED below; the note is kept because "nothing has ever been published
+    // for this unit" is what the operator has to act on, and only --verbose prints it.
     if (!records.length && !tagged.length && !superseded.length) {
       notes.push('unreleased ' + unit.name + ' ' + unit.version + ': no publication and no tag names it');
-      continue;
     }
 
     // A crate is released by its tag; nothing is published to crates.io before the public launch.

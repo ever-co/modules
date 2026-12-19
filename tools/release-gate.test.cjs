@@ -132,12 +132,48 @@ test('a tag nobody published fails only for a kit the registry does publish', ()
   expect(offline.failures).toEqual([]);
   expect(offline.warnings).toEqual([]);
 
+});
+
+// Crates in these repositories are private by construction (crates/*/Cargo.toml `publish = false`, and
+// tools/catalog.mjs asserts "Crates must remain private"), so a git tag *is* the release record; for a
+// package the published version is that record. A manifest version with neither is an unreleased version
+// sitting in develop, so it is a failure, and the note stays beside it to say nothing was ever published.
+test('a version with neither a tag nor a publication is a failure, not a note', () => {
   const neverReleased = compareReleases({
     units: [crate('ever-module-registry', '0.1.0')], tags: [], published: [], rev: 'HEAD', origin: 'modules',
     read: source({ HEAD: { 'ever-module-registry': '0.1.0' } }),
   });
-  expect(neverReleased.failures).toEqual([]);
+  expect(neverReleased.failures).toEqual([
+    expect.stringContaining('FAIL UNRELEASED ever-module-registry 0.1.0 is the manifest at HEAD but has' +
+      ' no tag ever-module-registry-v0.1.0 (published: none; tags: none)'),
+  ]);
   expect(neverReleased.notes).toContainEqual(expect.stringContaining('unreleased ever-module-registry 0.1.0'));
+
+  const packageNeverPublished = compareReleases({
+    units: [npm('@ever-co/app-spec', '0.8.0')], tags: [], published: [], rev: 'HEAD', origin: 'primitives',
+    read: source({ HEAD: { '@ever-co/app-spec': '0.8.0' } }),
+  });
+  expect(packageNeverPublished.failures).toEqual([
+    expect.stringContaining('FAIL UNRELEASED @ever-co/app-spec 0.8.0 is the manifest at HEAD but has' +
+      ' no published version (published: none; tags: none)'),
+  ]);
+});
+
+// The same version once it is released: named by the crate's tag and by a publication of the package.
+test('a version named by both a tag and a publication produces no failure', () => {
+  const released = compareReleases({
+    rev: 'HEAD', origin: 'modules',
+    units: [npm('@ever-co/registry', '0.1.0'), crate('ever-module-registry', '0.1.0')],
+    tags: [tag('ever-module-registry', '0.1.0', 'a'.repeat(40))],
+    published: [publication('@ever-co/registry', '0.1.0', 'a'.repeat(40))],
+    read: source({
+      HEAD: { '@ever-co/registry': '0.1.0', 'ever-module-registry': '0.1.0' },
+      [ 'a'.repeat(40) ]: { '@ever-co/registry': '0.1.0', 'ever-module-registry': '0.1.0' },
+    }),
+  });
+  expect(released.failures).toEqual([]);
+  expect(released.warnings).toEqual([]);
+  expect(released.notes).toEqual([]);
 });
 
 test('a manifest ahead of every tag and publication is a failure, naming the tag it lacks', () => {
