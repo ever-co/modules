@@ -32,18 +32,18 @@
     },
     {
       "driver": "sqlite",
-      "name": "\ufeffhead",
+      "name": "﻿head",
       "expected": null
     },
     {
       "driver": "postgres",
-      "name": "end\u00a0",
+      "name": "end ",
       "expected": null
     },
     {
       "driver": "postgres",
-      "name": "\u0085c",
-      "expected": "\"\u0085c\""
+      "name": "c",
+      "expected": "\"c\""
     },
     {
       "driver": "mysql",
@@ -101,43 +101,71 @@
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_0"
+      ],
+      "budget": 120
     },
     "stock": {
       "id": "B2",
       "owner": "stock",
       "timestamp": 2,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_1"
+      ],
+      "budget": 121
     },
     "tax": {
       "id": "a-1",
       "owner": "tax-v2",
       "timestamp": 2,
-      "checksum": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      "checksum": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "tables": [
+        "t_2"
+      ],
+      "budget": 122
     },
     "extra": {
       "id": "x",
       "owner": "stock",
       "timestamp": 3,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_3"
+      ],
+      "budget": 123
     },
     "ownerDrift": {
       "id": "base.1",
       "owner": "base",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_4"
+      ],
+      "budget": 124
     },
     "timeDrift": {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 2,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_5"
+      ],
+      "budget": 125
     },
     "digestDrift": {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "0000000000000000000000000000000000000000000000000000000000000000"
+      "checksum": "0000000000000000000000000000000000000000000000000000000000000000",
+      "tables": [
+        "t_6"
+      ],
+      "budget": 126
     }
   },
   "plans": [
@@ -312,151 +340,392 @@
       "id": "",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad0"
+      ],
+      "budget": 10
     },
     {
       "id": "-name",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad1"
+      ],
+      "budget": 10
     },
     {
       "id": ".name",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad2"
+      ],
+      "budget": 10
     },
     {
       "id": "tab/name",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad3"
+      ],
+      "budget": 10
     },
     {
       "id": "two words",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad4"
+      ],
+      "budget": 10
     },
     {
       "id": "m\n",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad5"
+      ],
+      "budget": 10
     },
     {
       "id": "名",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad6"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "Abcd",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad7"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "v--a",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad8"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "x-",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad9"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "0",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad10"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "-v",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad11"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "m_1",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad12"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "c.1",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad13"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "m\n",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad14"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "",
       "timestamp": 1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad15"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 0,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad16"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": -1,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad17"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1.5,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad18"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 9007199254740992,
-      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_bad19"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "000000000000000000000000000000000000000000000000000000000000000"
+      "checksum": "000000000000000000000000000000000000000000000000000000000000000",
+      "tables": [
+        "t_bad20"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      "checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "tables": [
+        "t_bad21"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      "checksum": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+      "tables": [
+        "t_bad22"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      "checksum": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "tables": [
+        "t_bad23"
+      ],
+      "budget": 10
     },
     {
       "id": "base.1",
       "owner": "stock",
       "timestamp": 1,
-      "checksum": ""
+      "checksum": "",
+      "tables": [
+        "t_bad24"
+      ],
+      "budget": 10
+    }
+  ],
+  "claims": [
+    {
+      "case": "two owners one table",
+      "expect": "TableConflict",
+      "records": [
+        {
+          "id": "own.1",
+          "owner": "stock",
+          "timestamp": 1,
+          "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "tables": [
+            "widget"
+          ],
+          "budget": 10
+        },
+        {
+          "id": "own.2",
+          "owner": "tax-v2",
+          "timestamp": 2,
+          "checksum": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "tables": [
+            "widget"
+          ],
+          "budget": 20
+        }
+      ]
+    },
+    {
+      "case": "one owner many tables",
+      "expect": "ok",
+      "owners": {
+        "widget": "stock",
+        "sprocket": "stock"
+      },
+      "records": [
+        {
+          "id": "own.1",
+          "owner": "stock",
+          "timestamp": 1,
+          "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "tables": [
+            "widget",
+            "sprocket"
+          ],
+          "budget": 10
+        },
+        {
+          "id": "own.2",
+          "owner": "stock",
+          "timestamp": 2,
+          "checksum": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "tables": [
+            "sprocket"
+          ],
+          "budget": 20
+        }
+      ]
+    },
+    {
+      "case": "two products two sets",
+      "expect": "ok",
+      "owners": {
+        "company": "stock",
+        "order": "tax-v2"
+      },
+      "records": [
+        {
+          "id": "own.1",
+          "owner": "stock",
+          "timestamp": 1,
+          "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "tables": [
+            "company"
+          ],
+          "budget": 10
+        },
+        {
+          "id": "own.2",
+          "owner": "tax-v2",
+          "timestamp": 2,
+          "checksum": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "tables": [
+            "order"
+          ],
+          "budget": 20
+        }
+      ]
+    }
+  ],
+  "claimFailures": [
+    {
+      "record": {
+        "id": "claim.empty",
+        "owner": "stock",
+        "timestamp": 1,
+        "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tables": [],
+        "budget": 10
+      },
+      "expect": "no table"
+    },
+    {
+      "record": {
+        "id": "claim.name",
+        "owner": "stock",
+        "timestamp": 1,
+        "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tables": [
+          "public.widget"
+        ],
+        "budget": 10
+      },
+      "expect": "SQL identifier"
+    },
+    {
+      "record": {
+        "id": "claim.budget",
+        "owner": "stock",
+        "timestamp": 1,
+        "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tables": [
+          "widget"
+        ],
+        "budget": 0
+      },
+      "expect": "bad budget"
+    },
+    {
+      "record": {
+        "id": "claim.none",
+        "owner": "stock",
+        "timestamp": 1,
+        "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tables": [
+          "widget"
+        ],
+        "budget": null
+      },
+      "expect": "no budget"
     }
   ]
 }

@@ -2,8 +2,8 @@
 // Copyright 2026 Ever Co. LTD
 
 use ever_module_migrations::{
-    MigrationError, MigrationHost, MigrationRecord, MigrationSession, plan_migrations,
-    quote_identifier_for, run_migrations,
+    MigrationError, MigrationHost, MigrationLedger, MigrationRecord, MigrationSession,
+    migration_ledger, plan_migrations, quote_identifier_for, run_migrations,
 };
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -16,6 +16,9 @@ struct Vectors {
     records: BTreeMap<String, Record>,
     plans: Vec<Plan>,
     invalid: Vec<Record>,
+    claims: Vec<ClaimCase>,
+    #[serde(rename = "claimFailures")]
+    claim_failures: Vec<ClaimFailure>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -38,6 +41,8 @@ struct Record {
     owner: String,
     timestamp: serde_json::Value,
     checksum: String,
+    tables: Vec<String>,
+    budget: serde_json::Value,
 }
 
 impl Record {
@@ -49,8 +54,170 @@ impl Record {
                 .as_u64()
                 .ok_or(MigrationError::InvalidRecord)?,
             &self.checksum,
+            &self.tables.iter().map(String::as_str).collect::<Vec<_>>(),
+            self.budget.as_u64(),
         )
     }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClaimCase {
+    #[serde(rename = "case")]
+    name: String,
+    expect: String,
+    records: Vec<Record>,
+    #[serde(default)]
+    owners: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClaimFailure {
+    record: Record,
+    expect: String,
+}
+
+fn claim_records(case: &ClaimCase) -> Result<Vec<MigrationRecord>, MigrationError> {
+    case.records
+        .iter()
+        .map(Record::parse)
+        .collect::<Result<Vec<_>, _>>()
+}
+
+#[test]
+fn shared_claims() -> TestResult {
+    let v: Vectors =
+        serde_json::from_str(include_str!("../../../spec/migrations/vectors/ledger.json"))?;
+    for case in &v.claims {
+        let records = claim_records(case)?;
+        let derived = migration_ledger(&records);
+        match case.expect.as_str() {
+            "ok" => {
+                let ledger: MigrationLedger = derived?;
+                for (table, owner) in &case.owners {
+                    assert_eq!(
+                        ledger.owner_of_table(table),
+                        Some(owner.as_str()),
+                        "{}/{}",
+                        case.name,
+                        table
+                    );
+                }
+                assert_eq!(
+                    ledger.report(),
+                    case.owners
+                        .iter()
+                        .map(|(table, owner)| format!("{table} {owner}\n"))
+                        .collect::<String>()
+                );
+            }
+            expect => match (expect, derived) {
+                ("TableConflict", Err(MigrationError::TableConflict { .. })) => {}
+                (_, Err(error)) => panic!("{}: expected {expect}, got {error}", case.name),
+                (_, Ok(ledger)) => panic!("{} must refuse, got {}", case.name, ledger.report()),
+            },
+        }
+    }
+    for case in &v.claim_failures {
+        let text = match case.record.parse() {
+            Ok(_) => panic!("{} must be refused", case.record.id),
+            Err(error) => error.to_string(),
+        };
+        assert!(text.contains(&case.expect), "{}: {text}", case.record.id);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_release_is_refused_before_it_runs_when_one_table_has_two_owners() -> TestResult {
+    let stock = MigrationRecord::new(
+        "2026_stock",
+        "stock",
+        1,
+        &"a".repeat(64),
+        &["widget"],
+        Some(10),
+    )?;
+    let tax = MigrationRecord::new(
+        "2026_tax",
+        "tax-v2",
+        2,
+        &"b".repeat(64),
+        &["widget"],
+        Some(20),
+    )?;
+    assert_eq!(
+        plan_migrations(&[stock.clone(), tax.clone()], &[]),
+        Err(MigrationError::TableConflict {
+            id: "2026_tax".to_owned(),
+            table: "widget".to_owned(),
+            owner: "stock".to_owned(),
+        })
+    );
+    assert!(
+        matches!(
+            plan_migrations(&[tax.clone(), stock.clone()], &[]),
+            Err(MigrationError::TableConflict { .. })
+        ),
+        "the owner is whoever was declared first, either order refuses"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_record_without_a_claim_or_a_budget_is_refused() -> TestResult {
+    assert_eq!(
+        MigrationRecord::new("2026_stock", "stock", 1, &"a".repeat(64), &[], Some(10)),
+        Err(MigrationError::MissingTableClaim {
+            id: "2026_stock".to_owned()
+        })
+    );
+    assert_eq!(
+        MigrationRecord::new("2026_stock", "stock", 1, &"a".repeat(64), &["widget"], None),
+        Err(MigrationError::MissingBudget {
+            id: "2026_stock".to_owned()
+        })
+    );
+    assert_eq!(
+        MigrationRecord::new(
+            "2026_stock",
+            "stock",
+            1,
+            &"a".repeat(64),
+            &["widget"],
+            Some(0)
+        ),
+        Err(MigrationError::InvalidBudget {
+            id: "2026_stock".to_owned()
+        })
+    );
+    assert!(matches!(
+        MigrationRecord::new(
+            "2026_stock",
+            "stock",
+            1,
+            &"a".repeat(64),
+            &["public.widget"],
+            Some(10)
+        ),
+        Err(MigrationError::InvalidIdentifier)
+    ));
+    let record = MigrationRecord::new(
+        "2026_stock",
+        "stock",
+        1,
+        &"a".repeat(64),
+        &["widget", "widget", "sprocket"],
+        Some(10),
+    )?;
+    assert_eq!(
+        record.tables(),
+        ["sprocket".to_owned(), "widget".to_owned()],
+        "claims are sorted and de-duplicated"
+    );
+    assert_eq!(record.budget(), 10);
+    Ok(())
 }
 
 #[test]
@@ -146,7 +313,8 @@ impl MigrationSession for Lease<'_> {
 }
 
 fn record(id: &str) -> Result<MigrationRecord, MigrationError> {
-    MigrationRecord::new(id, "stock", 1, &"9".repeat(64))
+    let table = format!("t_{id}");
+    MigrationRecord::new(id, "stock", 1, &"9".repeat(64), &[table.as_str()], Some(10))
 }
 
 #[tokio::test]

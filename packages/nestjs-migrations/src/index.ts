@@ -31,6 +31,10 @@ export interface MigrationRecord {
   readonly timestamp: number;
   /** SHA-256 of the reviewed migration bytes, as lowercase hex. */
   readonly checksum: string;
+  /** Every table this migration touches, and so every table its owner owns. */
+  readonly tables: readonly string[];
+  /** Row mutations this migration declared it may use. */
+  readonly budget: number;
 }
 
 export interface MigrationSession {
@@ -51,23 +55,67 @@ function snapshot(records: readonly MigrationRecord[]): MigrationRecord[] {
   if (!Array.isArray(records)) throw new TypeError('Expected migration records');
   const ids = new Set<string>();
   const result: MigrationRecord[] = [];
-  for (const { id, owner, timestamp, checksum } of records) {
+  for (const { id, owner, timestamp, checksum, tables, budget } of records) {
     if (typeof id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id) ||
         typeof owner !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(owner) ||
         !Number.isSafeInteger(timestamp) || timestamp <= 0 ||
         typeof checksum !== 'string' || !/^[a-f0-9]{64}$/.test(checksum)) {
       throw new TypeError('Invalid migration record');
     }
+    if (!Array.isArray(tables) || tables.length === 0) {
+      throw new TypeError('Migration ' + id + ' claims no table');
+    }
+    for (const table of tables) {
+      if (typeof table !== 'string' || !table || table.length > 63 || table.trim() !== table ||
+          /[.\x00-\x1f\x7f]/u.test(table)) {
+        throw new TypeError('Invalid SQL identifier in migration ' + id);
+      }
+    }
+    if (budget === null || budget === undefined) {
+      throw new TypeError('Migration ' + id + ' declares no budget');
+    }
+    if (!Number.isSafeInteger(budget) || budget <= 0) {
+      throw new TypeError('Migration ' + id + ' declares a bad budget');
+    }
     if (ids.has(id)) throw new Error('Duplicate migration ID ' + id);
     ids.add(id);
-    result.push(Object.freeze({ id, owner, timestamp, checksum }));
+    result.push(Object.freeze({
+      id, owner, timestamp, checksum, budget,
+      tables: Object.freeze([...new Set(tables)].sort()),
+    }));
   }
   return result;
 }
 
 function registry(records: readonly MigrationRecord[]): readonly MigrationRecord[] {
-  return Object.freeze(snapshot(records).sort((a, b) =>
+  const ordered = snapshot(records);
+  assertOneOwnerPerTable(ordered);
+  return Object.freeze(ordered.sort((a, b) =>
     a.timestamp - b.timestamp || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+}
+
+function assertOneOwnerPerTable(ordered: readonly MigrationRecord[]): void {
+  const owners = new Map<string, string>();
+  for (const { id, owner, tables } of ordered) {
+    for (const table of tables) {
+      const known = owners.get(table);
+      if (known !== undefined && known !== owner) {
+        throw new Error(`Migration ${id} claims ${table}, already owned by ${known}`);
+      }
+      owners.set(table, owner);
+    }
+  }
+}
+
+/** Table owners implied by the descriptors. A read-only view, never a second list to keep in step. */
+export function tableOwners(records: readonly MigrationRecord[]): Readonly<Record<string, string>> {
+  const ordered = snapshot(records);
+  assertOneOwnerPerTable(ordered);
+  const owners: Record<string, string> = Object.create(null);
+  for (const { owner, tables } of ordered) {
+    for (const table of tables) owners[table] = owner;
+  }
+  return Object.freeze(owners);
 }
 
 function verifiedPrefix(ordered: readonly MigrationRecord[], applied: readonly MigrationRecord[]): number {
