@@ -169,7 +169,9 @@ export function compareReleases({ rev, units, tags, published, excluded = [], re
           ' while the newest tag for ' + kit + ' is ' + (tagged.at(-1)?.name ?? 'none') +
           ' and the published versions are ' + versions(records) + ': expected tag ' + kit + '-v' + record.version);
       }
-      if (!kit || !record.source) continue;
+      // A package with no crate twin publishes from a reviewed merge commit and carries no tag of its
+      // own, but its publication still has to name the commit that really carries that version.
+      if (!record.source) continue;
       const carried = read(unit, record.source.commit);
       if (carried === null) {
         failures.push('FAIL ANCHOR ' + record.name + ' ' + record.version + ': ' + record.source.repo + ' ' +

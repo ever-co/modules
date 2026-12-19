@@ -195,6 +195,25 @@ test('a package with no crate twin releases from its commit and needs no tag', (
   expect(notes).toEqual([]);
 });
 
+// The same package with no crate twin, published from a commit that does not carry that version: the
+// anchor rule that already fires for a twin-bearing package has to name it here too.
+test('a publication of a package with no crate twin is anchored at the commit that carries it', () => {
+  const units = [npm('@ever-co/nestjs-orm', '0.1.1')];
+  const published = [publication('@ever-co/nestjs-orm', '0.1.1', 'a'.repeat(40))];
+  const staleCommit = compareReleases({
+    rev: 'HEAD', origin: 'modules', units, tags: [], published,
+    read: source({ HEAD: { '@ever-co/nestjs-orm': '0.1.1' }, [ 'a'.repeat(40) ]: { '@ever-co/nestjs-orm': '0.1.0' } }),
+  });
+  expect(staleCommit.failures).toEqual([expect.stringContaining(
+    'FAIL ANCHOR @ever-co/nestjs-orm: published 0.1.1 but modules ' + 'a'.repeat(8) + ' carries 0.1.0')]);
+  const missingPackage = compareReleases({
+    rev: 'HEAD', origin: 'modules', units, tags: [], published,
+    read: source({ HEAD: { '@ever-co/nestjs-orm': '0.1.1' } }),
+  });
+  expect(missingPackage.failures).toEqual([expect.stringContaining(
+    'FAIL ANCHOR @ever-co/nestjs-orm 0.1.1: modules ' + 'a'.repeat(40) + ' does not contain that package')]);
+});
+
 test('the release manifest is refused when a pinned version or its digest is not published', () => {
   const published = [publication('@ever-co/money', '0.1.1', 'b'.repeat(40), 'sha512-realDigest==')];
   expect(checkPins([{ name: '@ever-co/money', version: '0.1.1', integrity: 'sha512-realDigest==' }], published)).toEqual([]);
