@@ -8,7 +8,9 @@ use ever_module_migrations::{MigrationError, MigrationRecord, plan_migrations};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+// Not `Copy`: `MigrationError` now carries the offending id, table and owner, so a registry error
+// that wraps one carries them too. A host that needs the error twice clones it.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RegistryError {
     InvalidDependency,
     DuplicateDependency,

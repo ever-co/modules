@@ -2,7 +2,7 @@
 // Copyright 2026 Ever Co. LTD
 
 use ever_module_access::AccessManifest;
-use ever_module_migrations::MigrationRecord;
+use ever_module_migrations::{MigrationError, MigrationRecord};
 use ever_module_registry::{ModuleManifest, ModuleRegistry, RegistryError, build_module_registry};
 use serde::Deserialize;
 
@@ -41,6 +41,9 @@ struct Descriptor {
     timestamp: u64,
 }
 type Failure = Box<dyn std::error::Error>;
+/// Rows every migration in these graphs declares it may mutate; the registration vectors carry no
+/// budget column, so the test states one instead of letting the crate guess.
+const MIGRATION_BUDGET: u64 = 10_000;
 
 fn build(inputs: Vec<Input>) -> Result<ModuleRegistry, Failure> {
     let mut manifests = Vec::new();
@@ -50,11 +53,21 @@ fn build(inputs: Vec<Input>) -> Result<ModuleRegistry, Failure> {
         let access = AccessManifest::new(&x.namespace, &perms, &flags)?;
         let mut records = Vec::new();
         for row in x.migrations {
+            // A migration touches its own module's tables, which is what the module declares; a
+            // module that declares no table yet still claims one, named for itself and the migration.
+            let claimed: Vec<String> = if x.entities.is_empty() {
+                vec![format!("{}_{}", x.namespace, row.id)]
+            } else {
+                x.entities.clone()
+            };
+            let tables: Vec<&str> = claimed.iter().map(String::as_str).collect();
             records.push(MigrationRecord::new(
                 &row.id,
                 &row.owner,
                 row.timestamp,
                 &"0".repeat(64),
+                &tables,
+                Some(MIGRATION_BUDGET),
             )?);
         }
         manifests.push(ModuleManifest::new(
@@ -169,5 +182,47 @@ fn startup_and_release_are_independent() -> Result<(), Failure> {
         assert!(empty.modules().is_empty() && empty.migrations().is_empty());
         assert_eq!(host.modules().len(), 5);
     }
+    Ok(())
+}
+
+#[test]
+fn a_migration_cannot_claim_another_modules_table() -> Result<(), Failure> {
+    let stock = ModuleManifest::new(
+        AccessManifest::new("stock", &[], &[])?,
+        vec![],
+        vec!["widget".into()],
+        vec![MigrationRecord::new(
+            "2026_stock",
+            "stock",
+            1,
+            &"0".repeat(64),
+            &["widget"],
+            Some(10),
+        )?],
+        String::new(),
+    )?;
+    let tax = ModuleManifest::new(
+        AccessManifest::new("tax", &[], &[])?,
+        vec![],
+        vec!["tax_row".into()],
+        vec![MigrationRecord::new(
+            "2026_tax",
+            "tax",
+            2,
+            &"a".repeat(64),
+            &["widget"],
+            Some(20),
+        )?],
+        String::new(),
+    )?;
+    assert!(
+        matches!(
+            build_module_registry(vec![stock, tax]),
+            Err(RegistryError::Migration(
+                MigrationError::TableConflict { .. }
+            ))
+        ),
+        "the claim, not only the entity list, decides who owns a table"
+    );
     Ok(())
 }
