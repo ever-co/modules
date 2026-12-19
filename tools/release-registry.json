@@ -306,5 +306,8 @@
         "commit": "992e03184f66e2eb8e397a479377e0a73f3e90ee"
       }
     }
+  ],
+  "excluded": [
+    "@ever-co/money@0.1.0"
   ]
 }

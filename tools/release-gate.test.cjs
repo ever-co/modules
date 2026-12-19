@@ -20,14 +20,13 @@ const tag = (kit, version, commit) => ({ name: kit + '-v' + version, kit, versio
 /** Manifest versions per revision, so the rules can be tested without a checkout. */
 const source = revisions => (unit, revision) => revisions[revision]?.[unit.name] ?? null;
 
-// The money shape as it stands: published 0.1.0 and 0.1.1, one tag only, for 0.1.1.
+// The money state measured on 2026-12-19: manifest 0.1.1 at develop, one tag ever-money-v0.1.1 at the
+// commit the registry packed 0.1.1 from, and 0.1.0 published earlier and named as superseded.
 const money = {
   units: [npm('@ever-co/money', '0.1.1'), crate('ever-money', '0.1.1')],
   tags: [tag('ever-money', '0.1.1', 'b'.repeat(40))],
-  published: [
-    publication('@ever-co/money', '0.1.0', 'a'.repeat(40)),
-    publication('@ever-co/money', '0.1.1', 'b'.repeat(40)),
-  ],
+  published: [publication('@ever-co/money', '0.1.1', 'b'.repeat(40))],
+  excluded: [{ name: '@ever-co/money', version: '0.1.0' }],
   read: source({
     HEAD: { '@ever-co/money': '0.1.1', 'ever-money': '0.1.1' },
     [ 'a'.repeat(40) ]: { '@ever-co/money': '0.1.0', 'ever-money': '0.1.0' },
@@ -35,19 +34,49 @@ const money = {
   }),
 };
 
-test('a published version with no tag of its own is named against the tag that does exist', () => {
-  const { failures } = compareReleases({ ...money, rev: 'HEAD', origin: 'primitives' });
+test('manifest, tag, tagged source and the published version agreeing passes', () => {
+  const { failures, warnings } = compareReleases({
+    ...money, rev: 'HEAD', origin: 'primitives',
+    published: [...money.published, publication('@ever-co/money', '0.1.0', 'a'.repeat(40))],
+  });
+  expect(failures).toEqual([]);
+  expect(warnings).toContainEqual(expect.stringContaining('WARN EXCLUDED @ever-co/money 0.1.0'));
+  expect(warnings[0]).toContain('has no tag ever-money-v0.1.0');
+});
+
+test('a published version inside the approved set with no tag is named against the tag that does exist', () => {
+  const { failures, warnings } = compareReleases({
+    ...money, excluded: [],
+    published: [
+      publication('@ever-co/money', '0.1.0', 'a'.repeat(40)),
+      publication('@ever-co/money', '0.1.1', 'b'.repeat(40)),
+    ],
+    rev: 'HEAD', origin: 'primitives',
+  });
   expect(failures).toHaveLength(1);
   expect(failures[0]).toContain('FAIL UNTAGGED @ever-co/money 0.1.0');
   expect(failures[0]).toContain('expected tag ever-money-v0.1.0');
   expect(failures[0]).toContain('ever-money-v0.1.1');
   expect(failures[0]).toContain('published versions are 0.1.0, 0.1.1');
+  expect(warnings).toEqual([]);
 });
 
-test('the same releases pass once every published version has a tag', () => {
-  const tags = [...money.tags, tag('ever-money', '0.1.0', 'a'.repeat(40))];
-  const { failures } = compareReleases({ ...money, tags, rev: 'HEAD', origin: 'primitives' });
-  expect(failures).toEqual([]);
+test('a superseded version is named but never counts as the release a manifest asks for', () => {
+  const { failures, warnings } = compareReleases({
+    ...money, rev: 'HEAD', origin: 'primitives',
+    units: [npm('@ever-co/money', '0.1.0'), crate('ever-money', '0.1.0')],
+    read: source({
+      HEAD: { '@ever-co/money': '0.1.0', 'ever-money': '0.1.0' },
+      [ 'a'.repeat(40) ]: { '@ever-co/money': '0.1.0', 'ever-money': '0.1.0' },
+      [ 'b'.repeat(40) ]: { '@ever-co/money': '0.1.1', 'ever-money': '0.1.1' },
+    }),
+  });
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain('WARN EXCLUDED @ever-co/money 0.1.0');
+  expect(failures).toEqual([
+    expect.stringContaining('FAIL UNRELEASED @ever-co/money 0.1.0'),
+    expect.stringContaining('FAIL UNRELEASED ever-money 0.1.0'),
+  ]);
 });
 
 test('a tag that names a version the tagged source does not carry is a mismatch', () => {
@@ -101,11 +130,18 @@ test('a tag nobody published fails only for a kit the registry does publish', ()
     read: source({ HEAD: { 'ever-module-registry': '0.1.0' }, [ 'a'.repeat(40) ]: { 'ever-module-registry': '0.1.0' } }),
   });
   expect(offline.failures).toEqual([]);
-  expect(offline.notes).toContainEqual(expect.stringContaining('unreleased ever-module-registry 0.1.0'));
+  expect(offline.warnings).toEqual([]);
+
+  const neverReleased = compareReleases({
+    units: [crate('ever-module-registry', '0.1.0')], tags: [], published: [], rev: 'HEAD', origin: 'modules',
+    read: source({ HEAD: { 'ever-module-registry': '0.1.0' } }),
+  });
+  expect(neverReleased.failures).toEqual([]);
+  expect(neverReleased.notes).toContainEqual(expect.stringContaining('unreleased ever-module-registry 0.1.0'));
 });
 
-test('a manifest newer than the published set warns instead of failing', () => {
-  const { failures, warnings } = compareReleases({
+test('a manifest ahead of every tag and publication is a failure, naming the tag it lacks', () => {
+  const { failures } = compareReleases({
     rev: 'HEAD', origin: 'primitives',
     units: [npm('@ever-co/money', '0.1.2'), crate('ever-money', '0.1.2')],
     tags: [tag('ever-money', '0.1.1', 'b'.repeat(40))],
@@ -115,9 +151,12 @@ test('a manifest newer than the published set warns instead of failing', () => {
       [ 'b'.repeat(40) ]: { '@ever-co/money': '0.1.1', 'ever-money': '0.1.1' },
     }),
   });
-  expect(failures).toEqual([]);
-  expect(warnings).toContainEqual(expect.stringContaining('WARN UNPUBLISHED @ever-co/money 0.1.2'));
-  expect(warnings[0]).toContain('published versions are 0.1.1');
+  expect(failures).toHaveLength(2);
+  expect(failures[0]).toContain('FAIL UNRELEASED @ever-co/money 0.1.2');
+  expect(failures[0]).toContain('has no tag ever-money-v0.1.2 and no published version');
+  expect(failures[0]).toContain('published: 0.1.1; tags: 0.1.1');
+  expect(failures[1]).toContain('FAIL UNRELEASED ever-money 0.1.2');
+  expect(failures[1]).toContain('has no tag ever-money-v0.1.2 (published: 0.1.1; tags: 0.1.1)');
 });
 
 test('a package and its Rust twin must carry one version', () => {
@@ -181,13 +220,21 @@ test('registry answers become published versions with their digest', () => {
 
 test('a snapshot or an expect input that cannot be verified is refused', () => {
   const good = { name: '@ever-co/money', version: '0.1.1', integrity: 'sha512-digest==', source: { repo: 'primitives', commit: 'b'.repeat(40) } };
-  expect(parseSnapshot(JSON.stringify({ publications: [good] }), 'snapshot.json')).toEqual([good]);
+  expect(parseSnapshot(JSON.stringify({ publications: [good] }), 'snapshot.json'))
+    .toEqual({ publications: [good], excluded: [] });
   for (const edit of [{ version: '^0.1.1' }, { integrity: undefined }, { integrity: 'md5-nope' },
     { source: { repo: 'primitives', commit: 'not-a-commit' } }, { name: 'money' }]) {
     expect(() => parseSnapshot(JSON.stringify({ publications: [{ ...good, ...edit }] }), 'snapshot.json'))
       .toThrow(/malformed publication/);
   }
   expect(() => parseSnapshot(JSON.stringify({ publications: 'nope' }), 'snapshot.json')).toThrow(/publications array/);
+  expect(() => parseSnapshot(JSON.stringify({ publications: [good], excluded: '@ever-co/money@0.1.0' }), 'snapshot.json'))
+    .toThrow(/excluded to be an array/);
+  expect(() => parseSnapshot(JSON.stringify({ publications: [good], excluded: ['money@0.1.0'] }), 'snapshot.json'))
+    .toThrow(/malformed excluded version/);
+  const withExcluded = JSON.stringify({ publications: [good], excluded: ['@ever-co/money@0.1.0'] });
+  expect(parseSnapshot(withExcluded, 'snapshot.json'))
+    .toEqual({ publications: [good], excluded: [{ name: '@ever-co/money', version: '0.1.0' }] });
   expect(() => parseSnapshot('{', 'snapshot.json')).toThrow(/readable JSON/);
   expect(parseExpect('@ever-co/money@0.1.1')).toEqual({ name: '@ever-co/money', version: '0.1.1', integrity: null, source: null });
   for (const entry of ['ever-money@0.1.1', '@ever-co/money', '@ever-co/money@latest', '@ever-co/money@0.1']) {
@@ -230,7 +277,7 @@ function fixture() {
   return { root, head, gate, commit, write };
 }
 
-test('the gate exits 0 when tag, manifest and published version agree and 1 when a publish has no tag', () => {
+test('the gate exits 0 when tag, manifest and published version agree, and names a publish with no tag', () => {
   const { root, gate, commit, write } = fixture();
   const consistent = gate();
   expect(consistent.out).toContain('gate-fixture@');
@@ -251,5 +298,27 @@ test('the gate exits 0 when tag, manifest and published version agree and 1 when
   expect(drifted.status).toBe(1);
   expect(drifted.out).toContain('FAIL UNTAGGED @ever-co/demo 0.2.0');
   expect(drifted.out).toContain('expected tag ever-demo-v0.2.0');
-  expect(drifted.out).toContain('1 failure(s)');
+  expect(drifted.out).toContain('FAIL UNRELEASED ever-demo 0.2.0');
+  expect(drifted.out).toContain('2 failure(s)');
+});
+
+test('a tag left behind by a bumped manifest is refused against the tagged source', () => {
+  const { root, gate, commit, write } = fixture();
+  write('packages/demo/package.json', JSON.stringify({ name: '@ever-co/demo', version: '0.2.0' }));
+  write('crates/demo/Cargo.toml', '[package]\nname = "ever-demo"\nversion = "0.2.0"\n');
+  commit('commit', '-q', '-am', 'demo 0.2.0');
+  const head = commit('rev-parse', 'HEAD');
+  commit('tag', '-a', 'ever-demo-v0.1.1', head, '-m', 'demo 0.1.1');
+  const published = JSON.parse(readFileSync(join(root, 'published.json'), 'utf8'));
+  published.publications.push({ name: '@ever-co/demo', version: '0.1.1', integrity: 'sha512-fixture==',
+    source: { repo: 'gate-fixture', commit: head } });
+  write('published.json', JSON.stringify(published));
+
+  const stale = gate();
+  expect(stale.status).toBe(1);
+  expect(stale.out).toContain('FAIL TAG-VERSION ever-demo-v0.1.1');
+  expect(stale.out).toContain('the tagged @ever-co/demo says 0.2.0');
+  expect(stale.out).toContain('FAIL ANCHOR @ever-co/demo: published 0.1.1');
+  expect(stale.out).toContain('carries 0.2.0');
+  expect(stale.out).toContain('FAIL UNRELEASED @ever-co/demo 0.2.0');
 });

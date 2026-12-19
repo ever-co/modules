@@ -103,22 +103,32 @@ export function twinOf(name, crates) {
 /**
  * The gate itself: pure, so every rule is testable without a checkout or a registry.
  * `read(unit, revision)` answers with that package or crate's manifest version, or null.
+ * A version that was published and then superseded is listed in `excluded` (the same list the release
+ * receipts carry): it stays visible as a warning, because it can never be republished or re-tagged.
  */
-export function compareReleases({ rev, units, tags, published, read, origin }) {
+export function compareReleases({ rev, units, tags, published, excluded = [], read, origin }) {
   const failures = [];
   const warnings = [];
   const notes = [];
   const crates = units.filter(unit => unit.kind === 'crate');
   const kitOf = new Map(units.map(unit => [unit.name,
     unit.kind === 'crate' ? unit.name : twinOf(unit.name, crates)?.name ?? null]));
-  const publishedOf = name => published.filter(record => record.name === name).sort((a, b) => compare(a.version, b.version));
+  const key = (name, version) => name + '@' + version;
+  const superseded = new Map();
+  for (const entry of excluded) superseded.set(key(entry.name, entry.version), { name: entry.name, version: entry.version });
+  for (const record of published) if (superseded.has(key(record.name, record.version))) superseded.set(key(record.name, record.version), { name: record.name, version: record.version });
+  const publishedOf = name => published.filter(record => record.name === name && !superseded.has(key(name, record.version)))
+    .sort((a, b) => compare(a.version, b.version));
+  const supersededOf = name => [...superseded.values()].filter(entry => entry.name === name).sort((a, b) => compare(a.version, b.version));
   const tagsOf = kit => tags.filter(tag => tag.kit === kit);
+  const versions = list => [...new Set(list.map(entry => entry.version))].sort(compare).join(', ') || 'none';
 
   for (const unit of units) {
     const records = publishedOf(unit.name);
     const kit = kitOf.get(unit.name);
     const tagged = kit ? tagsOf(kit) : [];
     const twin = kit && unit.kind === 'npm' ? crates.find(crate => crate.name === kit) : null;
+    const superseded = supersededOf(unit.name);
     if (twin) {
       const twinVersion = read(twin, rev);
       if (twinVersion && twinVersion !== unit.version) {
@@ -126,24 +136,37 @@ export function compareReleases({ rev, units, tags, published, read, origin }) {
           twinVersion + ' must carry one version');
       }
     }
-    if (!records.length) {
-      notes.push('unreleased ' + unit.name + ' ' + unit.version + ': no publication carries this name' +
-        (tagged.length ? ' (tags: ' + tagged.map(tag => tag.name).join(', ') + ')' : ' and it has no tag'));
+    for (const entry of superseded) {
+      warnings.push('WARN EXCLUDED ' + unit.name + ' ' + entry.version + ' is published outside the approved ' +
+        'release set; a version is never republished or retagged' +
+        (kit && !tagged.some(tag => tag.version === entry.version) ? ' and has no tag ' + kit + '-v' + entry.version : ''));
+    }
+    if (!records.length && !tagged.length && !superseded.length) {
+      notes.push('unreleased ' + unit.name + ' ' + unit.version + ': no publication and no tag names it');
       continue;
     }
 
-    if (!records.some(record => record.version === unit.version)) {
-      warnings.push('WARN UNPUBLISHED ' + unit.name + ' ' + unit.version + ' is the manifest at ' + rev +
-        ' while the published versions are ' + records.map(record => record.version).join(', ') +
-        (tagged.length ? ' and the tags are ' + tagged.map(tag => tag.version).join(', ') : ' and there is no tag'));
+    // A crate is released by its tag; nothing is published to crates.io before the public launch.
+    const npmTwin = unit.kind === 'crate'
+      ? units.find(other => other.kind === 'npm' && kitOf.get(other.name) === unit.name) : null;
+    const known = [...records, ...(npmTwin ? publishedOf(npmTwin.name) : []), ...superseded];
+    const tagMissing = Boolean(kit) && !tagged.some(tag => tag.version === unit.version);
+    const publishMissing = unit.kind === 'npm' && !records.some(record => record.version === unit.version);
+    // A published version with no tag is named by UNTAGGED instead, so each defect is named once.
+    if (unit.kind === 'crate' ? tagMissing : publishMissing) {
+      failures.push('FAIL UNRELEASED ' + unit.name + ' ' + unit.version + ' is the manifest at ' + rev + ' but has' +
+        (tagMissing ? ' no tag ' + kit + '-v' + unit.version : '') +
+        (tagMissing && publishMissing ? ' and' : '') +
+        (publishMissing ? ' no published version' : '') +
+        ' (published: ' + versions(known) + '; tags: ' + versions(tagged) + ')');
     }
+
     for (const record of records) {
       if (kit && !tagged.some(tag => tag.version === record.version)) {
         failures.push('FAIL UNTAGGED ' + record.name + ' ' + record.version + ' is published' +
           (record.source ? ' from ' + record.source.repo + ' ' + record.source.commit.slice(0, 8) : '') +
           ' while the newest tag for ' + kit + ' is ' + (tagged.at(-1)?.name ?? 'none') +
-          ' and the published versions are ' + records.map(other => other.version).join(', ') +
-          ': expected tag ' + kit + '-v' + record.version);
+          ' and the published versions are ' + versions(records) + ': expected tag ' + kit + '-v' + record.version);
       }
       if (!kit || !record.source) continue;
       const carried = read(unit, record.source.commit);
@@ -156,20 +179,17 @@ export function compareReleases({ rev, units, tags, published, read, origin }) {
       }
     }
 
-    if (!records.length) continue;
     for (const tag of tagged) {
-      if (!records.some(record => record.version === tag.version)) {
+      if (records.length && !records.some(record => record.version === tag.version)) {
         failures.push('FAIL UNPUBLISHED ' + tag.name + ': tagged in ' + origin + ' but the published set for ' +
-          unit.name + ' is ' + records.map(record => record.version).join(', '));
+          unit.name + ' is ' + versions(records));
       }
-      for (const covered of twin ? [unit, twin] : [unit]) {
-        const carried = read(covered, tag.commit);
-        if (carried === null) {
-          failures.push('FAIL TAG-ABSENT ' + tag.name + ': ' + covered.name + ' is not in the tagged source');
-        } else if (carried !== tag.version) {
-          failures.push('FAIL TAG-VERSION ' + tag.name + ': the tag names ' + tag.version + ' but the tagged ' +
-            covered.name + ' says ' + carried);
-        }
+      const carried = read(unit, tag.commit);
+      if (carried === null) {
+        failures.push('FAIL TAG-ABSENT ' + tag.name + ': ' + unit.name + ' is not in the tagged source');
+      } else if (carried !== tag.version) {
+        failures.push('FAIL TAG-VERSION ' + tag.name + ': the tag names ' + tag.version + ' but the tagged ' +
+          unit.name + ' says ' + carried);
       }
     }
   }
@@ -233,7 +253,20 @@ export function parseSnapshot(text, file) {
       throw new Error(file + ' has a malformed publication: ' + JSON.stringify(record));
     }
   }
-  return snapshot.publications;
+  if (!Array.isArray(snapshot.excluded ?? [])) throw new Error(file + ' needs excluded to be an array');
+  const excluded = (snapshot.excluded ?? []).map(entry => {
+    let record = entry;
+    try {
+      if (typeof entry === 'string') record = parseExpect(entry);
+    } catch {
+      throw new Error(file + ' has a malformed excluded version: ' + JSON.stringify(entry));
+    }
+    if (typeof record?.name !== 'string' || !record.name.startsWith('@ever-co/') || !semver.test(record.version ?? '')) {
+      throw new Error(file + ' has a malformed excluded version: ' + JSON.stringify(entry));
+    }
+    return { name: record.name, version: record.version };
+  });
+  return { publications: snapshot.publications, excluded };
 }
 
 const usage = `usage: node tools/release-gate.mjs [options]
@@ -318,16 +351,17 @@ async function main(argv) {
   }
   if (!tags.length) console.warn('WARN NO-TAGS ' + origin + ' has no release tag; a shallow checkout has none either');
 
-  let published;
+  let snapshot;
   try {
-    published = options.published
+    snapshot = options.published
       ? parseSnapshot(readFileSync(options.published, 'utf8'), options.published)
-      : [];
-    published = [...published, ...options.expect.map(parseExpect)];
+      : { publications: [], excluded: [] };
+    snapshot.publications = [...snapshot.publications, ...options.expect.map(parseExpect)];
   } catch (error) {
     console.error('release gate: ' + error.message);
     return 2;
   }
+  const published = snapshot.publications;
 
   if (options.live) {
     const token = process.env[tokenVariable];
@@ -354,7 +388,7 @@ async function main(argv) {
       }
     }
     if (options.write) {
-      writeFileSync(options.write, JSON.stringify({ publications: published }, undefined, 2) + '\n');
+      writeFileSync(options.write, JSON.stringify({ publications: published, excluded: snapshot.excluded }, undefined, 2) + '\n');
       console.log('wrote ' + published.length + ' published versions to ' + options.write);
     }
   }
@@ -385,7 +419,7 @@ async function main(argv) {
     return readManifest(checkout, revision, path)?.version ?? null;
   };
 
-  const result = compareReleases({ rev: options.rev, units, tags, published, read, origin });
+  const result = compareReleases({ rev: options.rev, units, tags, published, excluded: snapshot.excluded, read, origin });
   // The release manifest belongs to the repository being gated, not to the folder the gate lives in.
   const manifest = join(repo, 'tools', 'release-inputs.mjs');
   const pinned = existsSync(manifest) ? (await import(pathToFileURL(manifest).href)).releases : [];
