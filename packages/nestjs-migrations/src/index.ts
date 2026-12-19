@@ -118,12 +118,17 @@ export function tableOwners(records: readonly MigrationRecord[]): Readonly<Recor
   return Object.freeze(owners);
 }
 
+// `snapshot` sorts and de-duplicates both sides, so claims of one migration compare element by
+// element: a ledger row that dropped, renamed or added a table is not the migration that ran.
 function verifiedPrefix(ordered: readonly MigrationRecord[], applied: readonly MigrationRecord[]): number {
   const history = snapshot(applied);
   for (const [i, actual] of history.entries()) {
     const expected = ordered[i];
     if (!expected || expected.id !== actual.id || expected.owner !== actual.owner ||
-        expected.timestamp !== actual.timestamp || expected.checksum !== actual.checksum) {
+        expected.timestamp !== actual.timestamp || expected.checksum !== actual.checksum ||
+        expected.budget !== actual.budget ||
+        expected.tables.length !== actual.tables.length ||
+        expected.tables.some((table, index) => table !== actual.tables[index])) {
       throw new Error('Migration history mismatch at position ' + (i + 1));
     }
   }

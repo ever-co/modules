@@ -166,6 +166,26 @@
         "t_6"
       ],
       "budget": 126
+    },
+    "claimDrift": {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_7"
+      ],
+      "budget": 120
+    },
+    "budgetDrift": {
+      "id": "base.1",
+      "owner": "stock",
+      "timestamp": 1,
+      "checksum": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "tables": [
+        "t_0"
+      ],
+      "budget": 128
     }
   },
   "plans": [
@@ -331,6 +351,24 @@
       "release": [],
       "history": [
         "base"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base"
+      ],
+      "history": [
+        "claimDrift"
+      ],
+      "pending": null
+    },
+    {
+      "release": [
+        "base"
+      ],
+      "history": [
+        "budgetDrift"
       ],
       "pending": null
     }

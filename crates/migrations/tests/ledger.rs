@@ -220,13 +220,41 @@ fn a_record_without_a_claim_or_a_budget_is_refused() -> TestResult {
     Ok(())
 }
 
+// The claim and the budget are part of the descriptor, so a ledger row that renamed, dropped or
+// resized what a migration declares is a different migration: the release stops before writing.
+#[test]
+fn a_ledger_row_that_changed_the_claim_or_the_budget_is_refused() -> TestResult {
+    let v: Vectors =
+        serde_json::from_str(include_str!("../../../spec/migrations/vectors/ledger.json"))?;
+    let base = v.records["base"].parse()?;
+    let claim_drift = v.records["claimDrift"].parse()?;
+    let budget_drift = v.records["budgetDrift"].parse()?;
+    assert_eq!(base.id(), claim_drift.id());
+    assert_ne!(
+        base.tables(),
+        claim_drift.tables(),
+        "the same ID, another table"
+    );
+    assert_eq!(base.checksum(), budget_drift.checksum());
+    assert_ne!(base.budget(), budget_drift.budget());
+    assert_eq!(
+        plan_migrations(std::slice::from_ref(&base), &[claim_drift]),
+        Err(MigrationError::HistoryMismatch { position: 1 })
+    );
+    assert_eq!(
+        plan_migrations(std::slice::from_ref(&base), &[budget_drift]),
+        Err(MigrationError::HistoryMismatch { position: 1 })
+    );
+    Ok(())
+}
+
 #[test]
 fn shared_ledger() -> TestResult {
     let v: Vectors =
         serde_json::from_str(include_str!("../../../spec/migrations/vectors/ledger.json"))?;
     assert_eq!(
         (v.identifiers.len(), v.plans.len(), v.invalid.len()),
-        (19, 15, 25)
+        (19, 17, 25)
     );
     for case in v.identifiers {
         assert_eq!(

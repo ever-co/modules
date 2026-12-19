@@ -61,6 +61,23 @@ test.each([
   expect(withLock).not.toHaveBeenCalled();
 });
 
+// The claim is part of the descriptor: a ledger row that dropped or renamed what the plan declares
+// is not the migration that ran, exactly as the Rust runner treats it.
+test('refuses a ledger row whose claim or budget differs from the plan', () => {
+  expect(() => planMigrations([first], [{ ...first, tables: ['catalog_item_archive'] }]))
+    .toThrow(/history mismatch at position 1/);
+  expect(() => planMigrations([first], [{ ...first, tables: [] }]))
+    .toThrow(/claims no table/);
+  expect(() => planMigrations([first, second], [first, { ...second, tables: ['orders_head', 'orders_line'] }]))
+    .toThrow(/history mismatch at position 2/);
+  expect(() => planMigrations([first], [{ ...first, budget: first.budget - 1 }]))
+    .toThrow(/history mismatch at position 1/);
+  expect(() => planMigrations([first], [{ ...first, budget: undefined }]))
+    .toThrow(/declares no budget/);
+  // The same claim written another way is the same migration: a ledger row may list it unsorted.
+  expect(planMigrations([first, second], [{ ...first, tables: ['catalog_item'] }])).toEqual([second]);
+});
+
 test('rejects duplicate IDs across owners and sparse records', () => {
   expect(() => planMigrations([first, { ...second, id: first.id }], [])).toThrow(/Duplicate/);
   expect(() => planMigrations(Array(1), [])).toThrow();
@@ -71,6 +88,8 @@ test.each([
   [[second]], [[second, first]], [[first, first]], [[first, second, { ...second, id: 'unexpected' }]],
   [[{ ...first, checksum: second.checksum }]], [[{ ...first, owner: 'other' }]],
   [[{ ...first, timestamp: first.timestamp + 1 }]], [[{ ...first, id: 'legacy' }]],
+  [[{ ...first, tables: ['catalog_item_archive'] }]], [[{ ...first, tables: ['catalog_item', 'audit'] }]],
+  [[{ ...first, budget: first.budget + 1 }]],
 ])('refuses incompatible history before writing %p', async history => {
   const applyAndRecord = jest.fn();
   const host = { withLock: fn => fn({ applied: async () => history, applyAndRecord }) };
