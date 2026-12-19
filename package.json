@@ -15,7 +15,8 @@
     "reports": "node tools/catalog.mjs --write",
     "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && node tools/catalog.mjs && node tools/smoke.mjs && node tools/host.cjs && node tools/registry-host.cjs && node tools/orm-host.cjs && node tools/http-host.cjs && node packages/money/test/host.cjs",
     "affected": "nx affected -t typecheck build",
-    "release:private": "node tools/release.mjs"
+    "release:private": "node tools/release.mjs",
+    "release:gate": "node tools/release-gate.mjs --published tools/release-registry.json"
   },
   "devDependencies": {
     "@nestjs/common": "12.7.0",

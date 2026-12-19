@@ -8,6 +8,12 @@ Independent NestJS and Rust host contracts and modules. Applications supply thei
 
 The workspace accepts only exact versions of external primitives listed in [the release manifest](tools/release-inputs.mjs). To stage private dependencies, obtain the approved tarballs from an authorized registry reader and run `node tools/release-inputs.mjs <archive-directory>`. The helper checks each SHA-512 digest before writing under the ignored `.artifacts` directory. It never requests credentials or overwrites a different release. Keep registry settings and tarballs outside version control.
 
+## Release gate
+
+`node tools/release-gate.mjs` (or `pnpm release:gate`) compares, for every package and crate here, the version in its manifest, the release tag `<kit>-v<version>` together with the version the tagged source really carries, and the published versions recorded in [the registry snapshot](tools/release-registry.json). Each published version must have the tag that names it, each tag must name the version its own source carries, and each package and its Rust twin must carry one version. It exits non-zero with one line per mismatch. A package whose releases are gated is one with a crate twin (`ever-<name>` or `ever-module-<name>`) or a published version; a package with neither is reported as unreleased.
+
+CI runs the gate on every push and pull request, ahead of the job that stages the release inputs, with no credential and with the full tag history. `--registry <url> --live` replaces the snapshot with what the registry answers and needs `EVER_NPM_TOKEN`, so it runs only on a schedule or a manual dispatch. `--expect '@ever-co/money@0.1.1'` adds one published version by hand. Each publication names the repository and commit it was packed from: gate another repository with `--repo <path> --rev <rev>`, and resolve a sibling checkout with `--source <name>=<path>`. `--write <file>` rewrites a snapshot from a live run.
+
 ## Local verification
 
 Use Node.js 26.15.0 or later and pnpm 12.29.0. Stage the approved archives before the first install. In CI, a trusted runner must supply these files in `/opt/release-inputs`. Builds without the archives stop before installation.

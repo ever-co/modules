@@ -5,12 +5,30 @@ on:
     branches: [develop, stage, main]
   push:
     branches: [develop, stage, main]
+  schedule:
+    # Weekly: ask the registry what it really serves, with a credential this job alone holds.
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  release-gate:
+    if: vars.CI_IN_CLUSTER == 'true' || github.repository_owner != 'ever-co' || vars.RUN_ON_ACTIONS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Release tags are one of the three sources; a shallow checkout would have none.
+          fetch-depth: 0
+      - name: Gate the published versions against their tags
+        run: node tools/release-gate.mjs --published tools/release-registry.json --verbose
+
   verify:
+    needs: release-gate
     if: vars.CI_IN_CLUSTER == 'true' || github.repository_owner != 'ever-co' || vars.RUN_ON_ACTIONS == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -55,3 +73,23 @@ jobs:
           NX_DAEMON: 'false'
           NX_NO_CLOUD: 'true'
         run: pnpm check
+
+  registry-live:
+    if: >-
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      vars.REGISTRY_LIVE == 'true' && vars.EVER_NPM_REGISTRY != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Ask the registry what it publishes
+        env:
+          EVER_NPM_TOKEN: ${{ secrets.EVER_NPM_READER_TOKEN }}
+        run: node tools/release-gate.mjs --registry "${{ vars.EVER_NPM_REGISTRY }}" --verbose

@@ -1,0 +1,411 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ever Co. LTD
+// Release gate: a version is released only when its tag matches the published package.
+//
+// For every package and crate in a workspace three sources are compared:
+//   manifest   the version in package.json or Cargo.toml at the gated revision;
+//   tag        the release tag <kit>-v<version> and the version the tagged source really carries;
+//   published  what the registry reports as published. Offline that is the checked-in snapshot
+//              (--published) or --expect inputs; --registry --live asks the registry itself and
+//              needs a credential, so it never runs on a push.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const semver = /^\d+\.\d+\.\d+$/;
+const tagPattern = /^(.+)-v(\d+\.\d+\.\d+)$/;
+const tokenVariable = 'EVER_NPM_TOKEN';
+
+const compare = (a, b) => {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (const [index, part] of left.entries()) if (part !== right[index]) return part - right[index];
+  return 0;
+};
+
+function git(repo, args) {
+  const child = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  if (child.error) throw child.error;
+  return child;
+}
+
+export function parseCargo(path, text) {
+  const fields = {};
+  let inPackage = false;
+  for (const line of text.replaceAll('\r\n', '\n').split('\n')) {
+    const section = line.match(/^\s*\[([^\]]+)\]/);
+    if (section) {
+      inPackage = section[1].trim() === 'package';
+      continue;
+    }
+    if (!inPackage) continue;
+    const field = line.match(/^\s*(name|version)\s*=\s*"([^"]*)"/);
+    if (field) fields[field[1]] = field[2];
+  }
+  if (!fields.name || !semver.test(fields.version ?? '')) throw new Error('Missing [package] name or version in ' + path);
+  return { ...fields, kind: 'crate', path };
+}
+
+export function parsePackage(path, text) {
+  const { name, version } = JSON.parse(text);
+  if (!name || !semver.test(version ?? '')) throw new Error('Missing name or version in ' + path);
+  return { name, version, kind: 'npm', path };
+}
+
+/** Manifest paths of packages, adapters and crates at a revision. */
+export function manifestPaths(repo, rev) {
+  const listed = git(repo, ['ls-tree', '-r', '--name-only', rev, '--', 'packages', 'adapters', 'crates']);
+  if (listed.status !== 0) throw new Error('Cannot list the workspace at ' + rev + ': ' + listed.stderr.trim());
+  return listed.stdout.split('\n')
+    .filter(path => /\/(package\.json|Cargo\.toml)$/.test(path))
+    .sort();
+}
+
+/** One manifest by path at a revision, or null when the path is not in that revision. */
+export function readManifest(repo, rev, path) {
+  const shown = git(repo, ['show', `${rev}:${path}`]);
+  if (shown.status !== 0) return null;
+  try {
+    return path.endsWith('.toml') ? parseCargo(path, shown.stdout) : parsePackage(path, shown.stdout);
+  } catch (error) {
+    throw new Error('Cannot read ' + path + ' at ' + rev + ': ' + error.message);
+  }
+}
+
+export function releaseTags(repo) {
+  const listed = git(repo, ['for-each-ref',
+    '--format=%(refname:lstrip=2)\t%(objecttype)\t%(objectname)\t%(*objectname)', 'refs/tags']);
+  if (listed.status !== 0) throw new Error('Cannot list release tags: ' + listed.stderr.trim());
+  const tags = [];
+  for (const line of listed.stdout.split('\n')) {
+    if (!line) continue;
+    const [name, type, tagged, peeled] = line.split('\t');
+    const matched = tagPattern.exec(name);
+    if (!matched) continue;
+    const commit = type === 'tag' ? peeled : tagged;
+    if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('Tag ' + name + ' does not resolve to a commit');
+    tags.push({ name, kit: matched[1], version: matched[2], commit });
+  }
+  return tags.sort((a, b) => a.kit.localeCompare(b.kit, 'en') || compare(a.version, b.version));
+}
+
+/**
+ * The crate whose release tag also publishes an npm package: `ever-<slug>` or `ever-module-<slug>`,
+ * where the slug is the scoped name without its `nestjs` affixes. A package with no such crate
+ * publishes from a reviewed merge commit and carries no tag of its own.
+ */
+export function twinOf(name, crates) {
+  const slug = name.replace(/^@[^/]+\//, '').replace(/-nestjs$/, '').replace(/^nestjs-/, '');
+  return crates.find(crate => crate.name === 'ever-' + slug || crate.name === 'ever-module-' + slug) ?? null;
+}
+
+/**
+ * The gate itself: pure, so every rule is testable without a checkout or a registry.
+ * `read(unit, revision)` answers with that package or crate's manifest version, or null.
+ */
+export function compareReleases({ rev, units, tags, published, read, origin }) {
+  const failures = [];
+  const warnings = [];
+  const notes = [];
+  const crates = units.filter(unit => unit.kind === 'crate');
+  const kitOf = new Map(units.map(unit => [unit.name,
+    unit.kind === 'crate' ? unit.name : twinOf(unit.name, crates)?.name ?? null]));
+  const publishedOf = name => published.filter(record => record.name === name).sort((a, b) => compare(a.version, b.version));
+  const tagsOf = kit => tags.filter(tag => tag.kit === kit);
+
+  for (const unit of units) {
+    const records = publishedOf(unit.name);
+    const kit = kitOf.get(unit.name);
+    const tagged = kit ? tagsOf(kit) : [];
+    const twin = kit && unit.kind === 'npm' ? crates.find(crate => crate.name === kit) : null;
+    if (twin) {
+      const twinVersion = read(twin, rev);
+      if (twinVersion && twinVersion !== unit.version) {
+        failures.push('FAIL TWIN ' + unit.name + ' ' + unit.version + ' and crate ' + twin.name + ' ' +
+          twinVersion + ' must carry one version');
+      }
+    }
+    if (!records.length) {
+      notes.push('unreleased ' + unit.name + ' ' + unit.version + ': no publication carries this name' +
+        (tagged.length ? ' (tags: ' + tagged.map(tag => tag.name).join(', ') + ')' : ' and it has no tag'));
+      continue;
+    }
+
+    if (!records.some(record => record.version === unit.version)) {
+      warnings.push('WARN UNPUBLISHED ' + unit.name + ' ' + unit.version + ' is the manifest at ' + rev +
+        ' while the published versions are ' + records.map(record => record.version).join(', ') +
+        (tagged.length ? ' and the tags are ' + tagged.map(tag => tag.version).join(', ') : ' and there is no tag'));
+    }
+    for (const record of records) {
+      if (kit && !tagged.some(tag => tag.version === record.version)) {
+        failures.push('FAIL UNTAGGED ' + record.name + ' ' + record.version + ' is published' +
+          (record.source ? ' from ' + record.source.repo + ' ' + record.source.commit.slice(0, 8) : '') +
+          ' while the newest tag for ' + kit + ' is ' + (tagged.at(-1)?.name ?? 'none') +
+          ' and the published versions are ' + records.map(other => other.version).join(', ') +
+          ': expected tag ' + kit + '-v' + record.version);
+      }
+      if (!kit || !record.source) continue;
+      const carried = read(unit, record.source.commit);
+      if (carried === null) {
+        failures.push('FAIL ANCHOR ' + record.name + ' ' + record.version + ': ' + record.source.repo + ' ' +
+          record.source.commit + ' does not contain that package');
+      } else if (carried !== record.version) {
+        failures.push('FAIL ANCHOR ' + record.name + ': published ' + record.version + ' but ' +
+          record.source.repo + ' ' + record.source.commit.slice(0, 8) + ' carries ' + carried);
+      }
+    }
+
+    if (!records.length) continue;
+    for (const tag of tagged) {
+      if (!records.some(record => record.version === tag.version)) {
+        failures.push('FAIL UNPUBLISHED ' + tag.name + ': tagged in ' + origin + ' but the published set for ' +
+          unit.name + ' is ' + records.map(record => record.version).join(', '));
+      }
+      for (const covered of twin ? [unit, twin] : [unit]) {
+        const carried = read(covered, tag.commit);
+        if (carried === null) {
+          failures.push('FAIL TAG-ABSENT ' + tag.name + ': ' + covered.name + ' is not in the tagged source');
+        } else if (carried !== tag.version) {
+          failures.push('FAIL TAG-VERSION ' + tag.name + ': the tag names ' + tag.version + ' but the tagged ' +
+            covered.name + ' says ' + carried);
+        }
+      }
+    }
+  }
+
+  const claimed = new Set([...kitOf.values()].filter(Boolean));
+  for (const tag of tags) {
+    if (!claimed.has(tag.kit)) notes.push('unclaimed ' + tag.name + ': no package or crate releases through ' + tag.kit);
+  }
+  return { failures, warnings, notes };
+}
+
+/**
+ * The release manifest the publish job consumes: every pinned primitive version must be a version
+ * the published set carries, with the digest the publish job is about to feed the build.
+ */
+export function checkPins(pinned, published) {
+  const failures = [];
+  for (const entry of pinned) {
+    const record = published.find(item => item.name === entry.name && item.version === entry.version);
+    if (!record) {
+      failures.push('FAIL PIN ' + entry.name + '@' + entry.version +
+        ' is a release input of this workspace but no published version matches it');
+    } else if (record.integrity && record.integrity !== entry.integrity) {
+      failures.push('FAIL PIN ' + entry.name + '@' + entry.version + ': the release input says ' +
+        entry.integrity.slice(0, 20) + '… and the published package says ' + record.integrity.slice(0, 20) + '…');
+    }
+  }
+  return failures;
+}
+
+/** Published versions and digests read from a registry packument. */
+export function fromPackument(name, body) {
+  const entries = Object.entries(body?.versions ?? {});
+  if (!entries.length) throw new Error(name + ' reports no published version');
+  return entries
+    .map(([version, entry]) => ({ name, version, integrity: entry?.dist?.integrity ?? null, source: null }))
+    .sort((a, b) => compare(a.version, b.version));
+}
+
+export function parseExpect(entry) {
+  if (!entry?.startsWith('@')) throw new Error('--expect wants @scope/name@version, got ' + entry);
+  const at = entry.indexOf('@', 1);
+  const name = entry.slice(0, at);
+  const version = entry.slice(at + 1);
+  if (!semver.test(version)) throw new Error('--expect wants @scope/name@version, got ' + entry);
+  return { name, version, integrity: null, source: null };
+}
+
+export function parseSnapshot(text, file) {
+  let snapshot;
+  try {
+    snapshot = JSON.parse(text);
+  } catch (error) {
+    throw new Error(file + ' is not readable JSON: ' + error.message);
+  }
+  if (!Array.isArray(snapshot.publications)) throw new Error(file + ' needs a publications array');
+  for (const record of snapshot.publications) {
+    if (typeof record.name !== 'string' || !record.name.startsWith('@ever-co/') ||
+        !semver.test(record.version ?? '') || !/^(sha512-|sha256-)[A-Za-z0-9+/=]+$/.test(record.integrity ?? '') ||
+        (record.source && (typeof record.source.repo !== 'string' || !/^[0-9a-f]{40}$/.test(record.source.commit ?? '')))) {
+      throw new Error(file + ' has a malformed publication: ' + JSON.stringify(record));
+    }
+  }
+  return snapshot.publications;
+}
+
+const usage = `usage: node tools/release-gate.mjs [options]
+  --repo <path>            checkout to gate (default: this repository)
+  --rev <rev>              revision whose manifests are read (default: HEAD)
+  --published <file>       checked-in snapshot of the published versions, no credential needed
+  --expect <name>@<ver>    add one published version by hand (repeatable)
+  --source <name>=<path>   checkout of another repository named by a snapshot publication
+  --registry <url> --live  ask the registry instead of the snapshot; needs ${tokenVariable}
+  --write <file>           rewrite the snapshot from a live run
+  --verbose                also print units nothing was said about
+  -h, --help               this text`;
+
+function parseArgs(argv) {
+  const options = {
+    repo: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+    rev: 'HEAD', published: null, expect: [], sources: new Map(), live: false, registry: null, write: null,
+  };
+  for (const [index, argument] of argv.entries()) {
+    const next = argv[index + 1];
+    if (argument === '--repo') options.repo = resolve(next ?? '');
+    else if (argument === '--rev') options.rev = next;
+    else if (argument === '--published') options.published = resolve(next ?? '');
+    else if (argument === '--expect') options.expect.push(next);
+    else if (argument === '--source') {
+      const separator = (next ?? '').indexOf('=');
+      if (separator < 1) throw new Error('--source wants name=path, got ' + next);
+      options.sources.set(next.slice(0, separator), resolve(next.slice(separator + 1)));
+    } else if (argument === '--registry') { options.registry = next; options.live = true; }
+    else if (argument === '--live') options.live = true;
+    else if (argument === '--write') options.write = resolve(next ?? '');
+    else if (argument === '--verbose') options.verbose = true;
+    else if (argument === '-h' || argument === '--help') options.help = true;
+  }
+  return options;
+}
+
+async function main(argv) {
+  let options;
+  try {
+    options = parseArgs(argv);
+  } catch (error) {
+    console.error('release gate: ' + error.message);
+    return 2;
+  }
+  if (options.help) {
+    console.log(usage);
+    return 0;
+  }
+  const root = git(options.repo, ['rev-parse', '--show-toplevel']);
+  if (root.status !== 0) {
+    console.error('release gate: ' + (root.stderr.trim() || 'not a git checkout: ' + options.repo));
+    return 2;
+  }
+  const repo = resolve(root.stdout.trim());
+  // Publications name the repository, not the folder it was cloned into, so a worktree or a
+  // differently named checkout still resolves its own records.
+  const remote = git(repo, ['config', '--get', 'remote.origin.url']);
+  const origin = (remote.status === 0 ? remote.stdout.trim().replaceAll('\\', '/').split('/').pop() : '')
+    .replace(/\.git$/, '') || root.stdout.trim().replaceAll('\\', '/').split('/').pop();
+
+  let paths;
+  let units;
+  try {
+    paths = manifestPaths(repo, options.rev);
+    units = paths.map(path => readManifest(repo, options.rev, path)).filter(Boolean);
+  } catch (error) {
+    console.error('release gate: ' + error.message);
+    return 2;
+  }
+  if (!units.length) {
+    console.error('release gate: no package or crate manifest at ' + options.rev);
+    return 2;
+  }
+
+  let tags;
+  try {
+    tags = releaseTags(repo);
+  } catch (error) {
+    console.error('release gate: ' + error.message);
+    return 2;
+  }
+  if (!tags.length) console.warn('WARN NO-TAGS ' + origin + ' has no release tag; a shallow checkout has none either');
+
+  let published;
+  try {
+    published = options.published
+      ? parseSnapshot(readFileSync(options.published, 'utf8'), options.published)
+      : [];
+    published = [...published, ...options.expect.map(parseExpect)];
+  } catch (error) {
+    console.error('release gate: ' + error.message);
+    return 2;
+  }
+
+  if (options.live) {
+    const token = process.env[tokenVariable];
+    if (!token || !options.registry) {
+      console.error('release gate: live mode needs --registry <url> and ' + tokenVariable +
+        '; a job that runs on every push stays offline');
+      return 2;
+    }
+    const names = new Set([...published.map(record => record.name),
+      ...units.filter(unit => unit.kind === 'npm').map(unit => unit.name)]);
+    published = [];
+    for (const name of [...names].sort()) {
+      const url = options.registry.replace(/\/+$/, '') + '/' + name.replace('/', '%2f');
+      const response = await fetch(url, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' } });
+      if (!response.ok) {
+        console.error('release gate: ' + name + ' answered ' + response.status + ' at ' + url);
+        return 2;
+      }
+      try {
+        published.push(...fromPackument(name, await response.json()));
+      } catch (error) {
+        console.error('release gate: ' + error.message);
+        return 2;
+      }
+    }
+    if (options.write) {
+      writeFileSync(options.write, JSON.stringify({ publications: published }, undefined, 2) + '\n');
+      console.log('wrote ' + published.length + ' published versions to ' + options.write);
+    }
+  }
+
+  // A publication names the repository and commit it was packed from. That checkout is the primary
+  // one unless the snapshot points at a sibling repository passed with --source.
+  const checkouts = new Map([[origin, repo], ...options.sources]);
+  const scanned = new Map();
+  const pathOf = (checkout, unit) => {
+    const known = paths.find(path => path === unit.path);
+    if (known) return known;
+    const key = checkout + '\n' + unit.name;
+    if (!scanned.has(key)) {
+      const found = manifestPaths(checkout, options.rev).find(path => {
+        const manifest = readManifest(checkout, options.rev, path);
+        return manifest?.name === unit.name;
+      });
+      scanned.set(key, found ?? null);
+    }
+    return scanned.get(key);
+  };
+  const read = (unit, revision) => {
+    const record = published.find(entry => entry.name === unit.name && entry.source);
+    const checkout = checkouts.get(record?.source?.repo ?? origin);
+    if (!checkout) return null;
+    const path = pathOf(checkout, unit);
+    if (!path) return null;
+    return readManifest(checkout, revision, path)?.version ?? null;
+  };
+
+  const result = compareReleases({ rev: options.rev, units, tags, published, read, origin });
+  // The release manifest belongs to the repository being gated, not to the folder the gate lives in.
+  const manifest = join(repo, 'tools', 'release-inputs.mjs');
+  const pinned = existsSync(manifest) ? (await import(pathToFileURL(manifest).href)).releases : [];
+  if (!pinned.length) result.notes.push('no release inputs in ' + origin + ': nothing here consumes a published primitive');
+  const failures = [...result.failures, ...checkPins(pinned, published)];
+  for (const line of failures) console.error(line);
+  for (const line of result.warnings) console.warn(line);
+  if (options.verbose) for (const line of result.notes) console.log(line);
+  const gated = new Set();
+  for (const unit of units) {
+    if (published.some(record => record.name === unit.name)) gated.add(unit.name);
+    const kit = unit.kind === 'crate' ? unit.name : twinOf(unit.name, units.filter(u => u.kind === 'crate'))?.name;
+    if (kit && tags.some(tag => tag.kit === kit)) gated.add(unit.name);
+  }
+  console.log('release gate: ' + origin + '@' + options.rev.slice(0, 8) + ' checked ' + gated.size + '/' +
+    units.length + ' units against ' + tags.length + ' tags and ' + published.length + ' published versions: ' +
+    failures.length + ' failure(s), ' + result.warnings.length + ' warning(s)');
+  return failures.length ? 1 : 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = await main(process.argv.slice(2));
+}
