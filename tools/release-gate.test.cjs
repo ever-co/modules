@@ -5,9 +5,9 @@ const { mkdirSync, mkdtempSync, readFileSync, writeFileSync } = require('node:fs
 const { tmpdir } = require('node:os');
 const { dirname, join } = require('node:path');
 
-let compareReleases, twinOf, checkPins, fromPackument, parseExpect, parseSnapshot;
+let compareReleases, twinOf, checkPins, checkLockfile, fromPackument, parseExpect, parseSnapshot;
 beforeAll(async () => {
-  ({ compareReleases, twinOf, checkPins, fromPackument, parseExpect, parseSnapshot } =
+  ({ compareReleases, twinOf, checkPins, checkLockfile, fromPackument, parseExpect, parseSnapshot } =
     await import('./release-gate.mjs'));
 });
 
@@ -204,6 +204,45 @@ test('the release manifest is refused when a pinned version or its digest is not
     .toEqual([expect.stringContaining('FAIL PIN @ever-co/money@0.1.2 is a release input')]);
 });
 
+const pinnedManifest = [
+  { name: '@ever-co/money', version: '0.1.1', integrity: 'sha512-staged==', file: 'money-0.1.1.tgz' },
+];
+
+/** The shape pnpm writes for a private tarball: one packages entry with a resolution, one snapshot. */
+const lockFile = integrity => [
+  "lockfileVersion: '9.0'",
+  '',
+  'importers:',
+  '',
+  '  packages/money:',
+  '    dependencies:',
+  "      '@ever-co/money':",
+  '        specifier: file:../../.artifacts/money-0.1.1.tgz',
+  '        version: file:.artifacts/money-0.1.1.tgz',
+  '',
+  'packages:',
+  '',
+  "  '@ever-co/money@file:.artifacts/money-0.1.1.tgz':",
+  '    resolution: {integrity: ' + integrity + ', tarball: file:.artifacts/money-0.1.1.tgz}',
+  '    version: 0.1.1',
+  '',
+  'snapshots:',
+  '',
+  "  '@ever-co/money@file:.artifacts/money-0.1.1.tgz': {}",
+].join('\n');
+
+test('the lockfile has to install the archive the release manifest stages, with the digest it declares', () => {
+  expect(checkLockfile(pinnedManifest, lockFile('sha512-staged=='), 'pnpm-lock.yaml')).toEqual([]);
+  expect(checkLockfile(pinnedManifest, lockFile('sha512-elsewhere=='), 'pnpm-lock.yaml')).toEqual([
+    expect.stringContaining('FAIL PIN @ever-co/money@0.1.1: the release input says sha512-staged==… ' +
+      'and pnpm-lock.yaml says sha512-elsewhere==…'),
+  ]);
+  expect(checkLockfile([{ ...pinnedManifest[0], version: '0.1.2', file: 'money-0.1.2.tgz' }],
+    lockFile('sha512-staged=='), 'pnpm-lock.yaml')).toEqual([
+    expect.stringContaining('FAIL PIN @ever-co/money@0.1.2: pnpm-lock.yaml installs no money-0.1.2.tgz'),
+  ]);
+});
+
 test('registry answers become published versions with their digest', () => {
   const records = fromPackument('@ever-co/money', {
     versions: {
@@ -244,7 +283,11 @@ test('a snapshot or an expect input that cannot be verified is refused', () => {
 
 const git = (root, ...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
 
-function fixture() {
+/**
+ * A checkout with one package, its crate twin, a tag and a published record. `pins: true` adds the two
+ * files a workspace uses a private primitive through: the release manifest and the lockfile entry.
+ */
+function fixture({ pins = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gate-release-'));
   const id = ['-c', 'user.email=gate@example.invalid', '-c', 'user.name=gate', '-c', 'commit.gpgsign=false'];
   const commit = (...args) => {
@@ -261,6 +304,15 @@ function fixture() {
   commit('remote', 'add', 'origin', 'https://example.invalid/ever-co/gate-fixture.git');
   write('packages/demo/package.json', JSON.stringify({ name: '@ever-co/demo', version: '0.1.0' }));
   write('crates/demo/Cargo.toml', '[package]\nname = "ever-demo"\nversion = "0.1.0"\n');
+  if (pins) {
+    write('tools/release-inputs.mjs', "export const releases = Object.freeze([\n" +
+      "  { name: '@ever-co/demo', version: '0.1.0', integrity: 'sha512-fixture==', file: 'demo-0.1.0.tgz' },\n" +
+      "].map(Object.freeze));\n");
+    write('pnpm-lock.yaml', "lockfileVersion: '9.0'\n\npackages:\n\n" +
+      "  '@ever-co/demo@file:.artifacts/demo-0.1.0.tgz':\n" +
+      "    resolution: {integrity: sha512-fixture==, tarball: file:.artifacts/demo-0.1.0.tgz}\n" +
+      "    version: 0.1.0\n");
+  }
   commit('add', '-A');
   commit('commit', '-q', '-m', 'demo 0.1.0');
   const head = commit('rev-parse', 'HEAD');
@@ -269,9 +321,9 @@ function fixture() {
       source: { repo: 'gate-fixture', commit: head } }],
   }));
   commit('tag', '-a', 'ever-demo-v0.1.0', head, '-m', 'fixture demo 0.1.0');
-  const gate = () => {
+  const gate = (args = []) => {
     const run = spawnSync(process.execPath, [join(__dirname, 'release-gate.mjs'), '--repo', root,
-      '--published', join(root, 'published.json')], { encoding: 'utf8' });
+      '--published', join(root, 'published.json'), ...args], { encoding: 'utf8' });
     return { status: run.status, out: run.stdout + run.stderr };
   };
   return { root, head, gate, commit, write };
@@ -321,4 +373,47 @@ test('a tag left behind by a bumped manifest is refused against the tagged sourc
   expect(stale.out).toContain('FAIL ANCHOR @ever-co/demo: published 0.1.1');
   expect(stale.out).toContain('carries 0.2.0');
   expect(stale.out).toContain('FAIL UNRELEASED @ever-co/demo 0.2.0');
+});
+
+test('a lockfile that installs another archive than the release manifest stages is refused', () => {
+  const { root, gate, commit, write } = fixture({ pins: true });
+  const clean = gate();
+  expect(clean.status).toBe(0);
+  expect(clean.out).toContain('0 failure(s)');
+
+  const staged = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8');
+  write('pnpm-lock.yaml', staged.replace('integrity: sha512-fixture==', 'integrity: sha512-swapped=='));
+  const uncommitted = gate();
+  expect(uncommitted.status).toBe(0);
+  expect(uncommitted.out).toContain('0 failure(s)');
+
+  commit('commit', '-q', '-am', 'point the pinned archive at another digest');
+  const caught = gate();
+  expect(caught.status).toBe(1);
+  expect(caught.out).toContain('FAIL PIN @ever-co/demo@0.1.0: the release input says sha512-fixture==… ' +
+    'and pnpm-lock.yaml says sha512-swapped==…');
+  expect(caught.out).toContain('1 failure(s)');
+});
+
+test('the release inputs a gate compares come from the gated revision, not from the working tree', () => {
+  const { root, head, gate, commit, write } = fixture({ pins: true });
+  write('tools/release-inputs.mjs', "export const releases = Object.freeze([\n" +
+    "  { name: '@ever-co/demo', version: '0.1.0', integrity: 'sha512-different==', file: 'demo-0.1.0.tgz' },\n" +
+    "].map(Object.freeze));\n");
+  const uncommitted = gate();
+  expect(uncommitted.status).toBe(0);
+
+  commit('commit', '-q', '-am', 'repin the primitive to a digest nothing published');
+  const caught = gate();
+  expect(caught.status).toBe(1);
+  expect(caught.out).toContain('FAIL PIN @ever-co/demo@0.1.0: the release input says sha512-different==… ' +
+    'and the published package says sha512-fixture==…');
+  expect(caught.out).toContain('FAIL PIN @ever-co/demo@0.1.0: the release input says sha512-different==… ' +
+    'and pnpm-lock.yaml says sha512-fixture==…');
+  expect(caught.out).toContain('2 failure(s)');
+
+  // Same checkout, other revision: the pins and the lockfile move with --rev like the manifests do.
+  const previous = gate(['--rev', head]);
+  expect(previous.status).toBe(0);
+  expect(previous.out).toContain('0 failure(s)');
 });

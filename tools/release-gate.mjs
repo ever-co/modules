@@ -9,8 +9,9 @@
 //              (--published) or --expect inputs; --registry --live asks the registry itself and
 //              needs a credential, so it never runs on a push.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const semver = /^\d+\.\d+\.\d+$/;
@@ -220,6 +221,41 @@ export function checkPins(pinned, published) {
   return failures;
 }
 
+/**
+ * What the build installs has to be what the release manifest stages: every pinned release input must
+ * appear in the lockfile as that `.artifacts/` tarball, with the digest the manifest declares. Two
+ * files that disagree describe two different archives, and only the install would notice.
+ */
+export function checkLockfile(pinned, lockText, file) {
+  const digests = new Map();
+  let pending = null;
+  for (const line of lockText.replaceAll('\r\n', '\n').split('\n')) {
+    const entry = /^ {2}'(@ever-co\/[^'@]+)@file:([^']+)':/.exec(line);
+    if (entry) {
+      pending = { name: entry[1], file: entry[2].split('/').pop() };
+      continue;
+    }
+    if (!pending) continue;
+    const resolution = /^ {4}resolution: \{integrity: ([A-Za-z0-9+/=-]+)[,}]/.exec(line);
+    if (resolution) digests.set(pending.name + '@' + pending.file, resolution[1]);
+    pending = null;
+  }
+  const failures = [];
+  for (const entry of pinned) {
+    const locked = digests.get(entry.name + '@' + entry.file);
+    if (locked === undefined) {
+      failures.push('FAIL PIN ' + entry.name + '@' + entry.version + ': ' + file + ' installs no ' +
+        entry.file + ', so it does not install the archive this workspace pins');
+      continue;
+    }
+    if (locked !== entry.integrity) {
+      failures.push('FAIL PIN ' + entry.name + '@' + entry.version + ': the release input says ' +
+        entry.integrity.slice(0, 20) + '… and ' + file + ' says ' + locked.slice(0, 20) + '…');
+    }
+  }
+  return failures;
+}
+
 /** Published versions and digests read from a registry packument. */
 export function fromPackument(name, body) {
   const entries = Object.entries(body?.versions ?? {});
@@ -420,11 +456,32 @@ async function main(argv) {
   };
 
   const result = compareReleases({ rev: options.rev, units, tags, published, excluded: snapshot.excluded, read, origin });
-  // The release manifest belongs to the repository being gated, not to the folder the gate lives in.
-  const manifest = join(repo, 'tools', 'release-inputs.mjs');
-  const pinned = existsSync(manifest) ? (await import(pathToFileURL(manifest).href)).releases : [];
+  // The release manifest and the lockfile belong to the repository being gated and to the revision being
+  // gated: like every manifest they are read out of the commit, so --rev moves them and a working-tree
+  // edit counts only once it is committed.
+  const pinnedFile = 'tools/release-inputs.mjs';
+  const shown = git(repo, ['show', options.rev + ':' + pinnedFile]);
+  let pinned = [];
+  if (shown.status === 0) {
+    // The revision's own manifest is executed, not the one sitting in the working tree. A scratch file
+    // rather than a data: URL, because the module guards its command line with fileURLToPath.
+    const scratch = mkdtempSync(join(tmpdir(), 'release-gate-'));
+    try {
+      const staged = join(scratch, 'release-inputs.mjs');
+      writeFileSync(staged, shown.stdout);
+      pinned = (await import(pathToFileURL(staged).href)).releases ?? [];
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }
   if (!pinned.length) result.notes.push('no release inputs in ' + origin + ': nothing here consumes a published primitive');
-  const failures = [...result.failures, ...checkPins(pinned, published)];
+  const lockFile = 'pnpm-lock.yaml';
+  const lock = git(repo, ['show', options.rev + ':' + lockFile]);
+  if (pinned.length && lock.status !== 0) {
+    result.notes.push('no ' + lockFile + ' at ' + options.rev + ': nothing here installs a pinned release input');
+  }
+  const failures = [...result.failures, ...checkPins(pinned, published),
+    ...(pinned.length && lock.status === 0 ? checkLockfile(pinned, lock.stdout, lockFile) : [])];
   for (const line of failures) console.error(line);
   for (const line of result.warnings) console.warn(line);
   if (options.verbose) for (const line of result.notes) console.log(line);
