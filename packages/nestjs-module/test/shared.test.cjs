@@ -5,9 +5,15 @@ const { buildModuleRegistry } = require('../dist/index.cjs');
 const { graphs, invalid, release } = require('../../../spec/registry/vectors/registration.json');
 
 function manifest(input) {
+  const entities = input.entities ?? [];
   return {
     permissions: [], features: [], entities: [], schema: '', requires: [], ...input,
-    migrations: (input.migrations ?? []).map(row => ({ ...row, checksum: '0'.repeat(64) })),
+    // The registration vectors carry no claim column, so a migration claims the tables the module
+    // that declares it owns; a module without a declared table claims one named for itself.
+    migrations: (input.migrations ?? []).map(row => ({
+      ...row, checksum: '0'.repeat(64), budget: 5000,
+      tables: entities.length === 0 ? [row.owner + '_' + row.id] : entities,
+    })),
   };
 }
 

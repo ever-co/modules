@@ -5,11 +5,14 @@ const {
   MIGRATION_HOST, migrationDialect, quoteIdentifierFor, planMigrations, runMigrations,
 } = require('../dist/index.cjs');
 
+// Each record declares the table it touches and the rows it may mutate, as every record must.
 const first = Object.freeze({
   owner: 'catalog', id: '1740811220961-Catalog', timestamp: 1740811220961, checksum: 'a'.repeat(64),
+  tables: ['catalog_item'], budget: 5000,
 });
 const second = Object.freeze({
   owner: 'orders', id: 'CreateOrders1740811220962', timestamp: 1740811220962, checksum: 'b'.repeat(64),
+  tables: ['orders_head'], budget: 5000,
 });
 
 test.each([
