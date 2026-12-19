@@ -269,13 +269,7 @@ export function fromPackument(name, body) {
   const entries = Object.entries(body?.versions ?? {});
   if (!entries.length) throw new Error(name + ' reports no published version');
   return entries
-    .map(([version, entry]) => {
-      const integrity = entry?.dist?.integrity;
-      if (!semver.test(version) || !/^(sha512-|sha256-)[A-Za-z0-9+/=]+$/.test(integrity ?? '')) {
-        throw new Error(name + '@' + version + ' reports an invalid version or integrity');
-      }
-      return { name, version, integrity, source: null };
-    })
+    .map(([version, entry]) => ({ name, version, integrity: entry?.dist?.integrity ?? null, source: null }))
     .sort((a, b) => compare(a.version, b.version));
 }
 
@@ -458,6 +452,9 @@ async function main(argv) {
       }
       try {
         for (const record of fromPackument(name, await response.json())) {
+          if (!semver.test(record.version) || !/^(sha512-|sha256-)[A-Za-z0-9+/=]+$/.test(record.integrity ?? '')) {
+            throw new Error(name + '@' + record.version + ' reports an invalid version or integrity');
+          }
           const previous = snapshot.publications.find(item =>
             item.name === name && item.version === record.version);
           if (previous?.integrity && previous.integrity !== record.integrity) {
