@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ever Co. LTD
+// Release check: what a release would ship and what it would still need. Publishes nothing.
+//
+// Publishing stays a maintainer action (CONTRIBUTING.md:11 runs `pnpm release:private`) and the private
+// registry is running infrastructure, so no job of this repository uploads. Two answers are printed
+// before that action is ever taken:
+//   pack    the archive each unit would ship, with its file list and version
+//           (`npm pack --dry-run`, `cargo package --no-verify --allow-dirty --list`);
+//   plan    the tag and the publication each release would still need.
+// No archive is written, nothing is uploaded, and no credential is read.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { chdir } from 'node:process';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseCargo, parseSnapshot, releaseTags, twinOf } from './release-gate.mjs';
+import { packages } from './workspace.mjs';
+
+const defaultPublished = () => join(dirname(fileURLToPath(import.meta.url)), 'release-registry.json');
+
+const compare = (a, b) => {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (const [index, part] of left.entries()) if (part !== right[index]) return part - right[index];
+  return 0;
+};
+
+// Every packable unit of the working tree: a package under packages/ or adapters/, a crate under crates/.
+export function units() {
+  const crates = [];
+  if (existsSync('crates')) {
+    for (const entry of readdirSync('crates', { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = 'crates/' + entry.name + '/Cargo.toml';
+      if (!existsSync(file)) continue;
+      const parsed = parseCargo(file, readFileSync(file, 'utf8'));
+      if (parsed) crates.push({ kind: 'crate', name: parsed.name, version: parsed.version, dir: 'crates/' + entry.name });
+    }
+  }
+  const npmUnits = packages().map(entry => ({ kind: 'npm', name: entry.name, version: entry.version, dir: entry.dir }));
+  return [...npmUnits, ...crates.sort((a, b) => a.name.localeCompare(b.name, 'en'))];
+}
+
+/**
+ * What releasing each unit would still need, in the order a release takes it: the tag first, then the
+ * publication. A unit the tag and the release record already carry needs nothing. A crate is never
+ * published: nothing goes to crates.io before the public launch (00-roadmap.md:483).
+ */
+export function releasePlan({ units, tags, published, excluded = [] }) {
+  const crates = units.filter(unit => unit.kind === 'crate');
+  const kitOf = unit => unit.kind === 'crate' ? unit.name : twinOf(unit.name, crates)?.name ?? null;
+  const superseded = new Set(excluded.map(entry => entry.name + '@' + entry.version));
+  const publishedOf = name => published
+    .filter(record => record.name === name && !superseded.has(name + '@' + record.version))
+    .map(record => record.version);
+  const lines = [];
+  for (const unit of units) {
+    const kit = kitOf(unit);
+    const tagged = kit ? tags.filter(tag => tag.kit === kit).map(tag => tag.version) : [];
+    const releases = publishedOf(unit.name);
+    const needsTag = Boolean(kit) && !tagged.includes(unit.version);
+    const needsPublish = unit.kind === 'npm' && !releases.includes(unit.version);
+    const tag = kit ? kit + '-v' + unit.version : 'no tag of its own';
+    if (!needsTag && !needsPublish) {
+      lines.push('NOTHING ' + unit.name + ' ' + unit.version + ': ' + (unit.kind === 'npm'
+        ? (kit ? 'tag ' + tag + ' and the release record already carry it'
+            : 'the release record already carries it; it publishes from a reviewed merge commit, no tag of its own')
+        : 'tag ' + tag + ' carries it; crates.io publish is held until the public launch'));
+      continue;
+    }
+    if (needsTag) lines.push('WOULD TAG ' + tag + ' on the commit that carries ' + unit.name + ' ' + unit.version);
+    if (needsPublish) {
+      lines.push('WOULD PUBLISH ' + unit.name + ' ' + unit.version + ' with pnpm release:private' +
+        (kit ? ', after ' + tag + ' exists' : '') + ' (published: ' + (releases.sort(compare).join(', ') || 'none') +
+        '; tags: ' + (tagged.sort(compare).join(', ') || 'none') + ')');
+    }
+    if (unit.kind === 'crate' && !releases.length) {
+      lines.push('HELD ' + unit.name + ' ' + unit.version + ': nothing is published to crates.io before the public ' +
+        'launch; users depend on the crate by git tag');
+    }
+  }
+  return lines;
+}
+
+// The archive each unit would ship, written nowhere. npm answers with JSON, cargo with the file list.
+export function pack(unit) {
+  const command = unit.kind === 'npm'
+    ? { bin: 'npm', args: ['pack', '--dry-run', '--json'], cwd: unit.dir }
+    : { bin: 'cargo', args: ['package', '--no-verify', '--allow-dirty', '--list'], cwd: unit.dir };
+  const run = spawnSync(command.bin, command.args, { cwd: command.cwd, encoding: 'utf8' });
+  if (run.error || run.status !== 0) {
+    return { unit, error: ((run.error?.message ?? run.stderr) || '').trim().split('\n')[0] || 'exit ' + run.status };
+  }
+  if (unit.kind === 'npm') {
+    const packed = JSON.parse(run.stdout)[0];
+    return { unit, file: packed.filename, files: packed.files.map(entry => entry.path) };
+  }
+  const files = run.stdout.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('warning'));
+  return { unit, file: unit.name + '-' + unit.version + '.crate', files };
+}
+
+export function main(argv) {
+  const args = [...argv];
+  const flag = name => {
+    const index = args.indexOf(name);
+    if (index === -1) return null;
+    return args.splice(index, 2)[1];
+  };
+  const repo = flag('--repo') ?? '.';
+  const published = flag('--published') ?? defaultPublished();
+  const skipPack = args.includes('--skip-pack');
+  chdir(repo);
+
+  let snapshot;
+  let tags;
+  let all;
+  try {
+    snapshot = parseSnapshot(readFileSync(published, 'utf8'), published);
+    tags = releaseTags('.');
+    all = units();
+  } catch (error) {
+    console.error('release check: ' + error.message);
+    return 2;
+  }
+
+  let failed = 0;
+  if (!skipPack) {
+    for (const unit of all) {
+      const packed = pack(unit);
+      if (packed.error) {
+        failed += 1;
+        console.error('PACK-FAIL ' + unit.name + ' ' + unit.version + ': ' + packed.error);
+        continue;
+      }
+      console.log('PACK ' + packed.unit.name + ' ' + packed.unit.version + ' -> ' + packed.file + ' (' +
+        packed.files.length + ' files: ' + packed.files.join(', ') + ')');
+    }
+  }
+  for (const line of releasePlan({ units: all, tags, published: snapshot.publications, excluded: snapshot.excluded })) {
+    console.log(line);
+  }
+  console.log('release check: ' + all.length + ' units, ' + snapshot.publications.length + ' published versions, ' +
+    tags.length + ' release tags' + (failed ? ', ' + failed + ' pack failure(s)' : '') +
+    '. Nothing was published and no archive was written.');
+  return failed ? 1 : 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
+}

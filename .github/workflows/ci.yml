@@ -93,3 +93,53 @@ jobs:
         env:
           EVER_NPM_TOKEN: ${{ secrets.EVER_NPM_READER_TOKEN }}
         run: node tools/release-gate.mjs --registry "${{ vars.EVER_NPM_REGISTRY }}" --verbose
+
+  # Decision support for the maintainer action `pnpm release:private` (CONTRIBUTING.md:11): it shows the
+  # archive each unit would ship and the tag each release would still need, then stops. It uploads
+  # nothing, writes no archive, and is the only job besides registry-live that may hold a credential.
+  release-check:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      vars.REGISTRY_LIVE == 'true' && vars.EVER_NPM_REGISTRY != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install the pinned Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v rustup >/dev/null 2>&1; then
+            installer="$(mktemp -d)/rustup-init"
+            curl --fail --silent --show-error --location --proto '=https' --retry 4 \
+              https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init -o "$installer"
+            echo "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55  $installer" | sha256sum --check
+            chmod +x "$installer"
+            "$installer" -y --no-modify-path --default-toolchain none --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          rustup toolchain install
+          rustup show active-toolchain
+      - name: Install package manager
+        run: npm install --global pnpm@12.29.0 --ignore-scripts --no-audit --no-fund
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Gate against what the registry reports, with a read-only token
+        env:
+          EVER_NPM_TOKEN: ${{ secrets.EVER_NPM_READER_TOKEN }}
+        run: node tools/release-gate.mjs --registry "${{ vars.EVER_NPM_REGISTRY }}"
+      - name: Build what a release would pack
+        env:
+          NX_DAEMON: 'false'
+          NX_NO_CLOUD: 'true'
+        run: pnpm build
+      - name: Pack every package and crate, publish nothing
+        run: node tools/release-check.mjs
