@@ -130,6 +130,11 @@ jobs:
           rustup show active-toolchain
       - name: Install package manager
         run: npm install --global pnpm@12.29.0 --ignore-scripts --no-audit --no-fund
+      - name: Verify provisioned release inputs
+        # pnpm-lock.yaml installs the private primitives from .artifacts/, which is git-ignored, so the
+        # job has to stage it from the digests tools/release-inputs.mjs declares before installing,
+        # exactly as verify does, or the install cannot find the tarballs.
+        run: node tools/release-inputs.mjs /opt/release-inputs
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Gate against what the registry reports, with a read-only token
