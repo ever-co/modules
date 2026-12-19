@@ -472,3 +472,56 @@ test('the release inputs a gate compares come from the gated revision, not from 
   expect(previous.status).toBe(0);
   expect(previous.out).toContain('0 failure(s)');
 });
+
+test('live refresh checks external pins, retains provenance and writes only on success', () => {
+  const { root, head, commit, write } = fixture({ pins: true });
+  const pinned = readFileSync(join(root, 'tools/release-inputs.mjs'), 'utf8');
+  const lock = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8');
+  write('tools/release-inputs.mjs', pinned.replaceAll('demo', 'external'));
+  write('pnpm-lock.yaml', lock.replaceAll('demo', 'external'));
+  const baseline = JSON.parse(readFileSync(join(root, 'published.json'), 'utf8'));
+  baseline.excluded = ['@ever-co/demo@0.0.1'];
+  write('tools/release-registry.json', JSON.stringify(baseline));
+  commit('add', '-A');
+  commit('commit', '-q', '-m', 'consume external release');
+  // Exercise the real CLI without opening a socket or reading a registry credential.
+  write('registry.mjs', [
+    'import assert from "node:assert/strict";',
+    'globalThis.fetch = async (url, options) => {',
+    '  assert.equal(options.headers.authorization, "Bearer fixture");',
+    '  const name = decodeURIComponent(new URL(url).pathname.slice(1));',
+    '  assert(["@ever-co/demo", "@ever-co/external"].includes(name));',
+    '  const external = name === "@ever-co/external";',
+    '  const integrity = external ? process.env.TEST_DIGEST : "sha512-fixture==";',
+    '  const versions = { "0.1.0": { dist: { integrity } } };',
+    '  if (!external) versions["0.0.1"] = { dist: { integrity: "sha512-old==" } };',
+    '  return Response.json({ name, versions });',
+    '};',
+  ].join('\n'));
+  const output = join(root, 'out.json');
+  const live = digest => spawnSync(process.execPath, [
+    '--import', require('node:url').pathToFileURL(join(root, 'registry.mjs')).href,
+    join(__dirname, 'release-gate.mjs'), '--repo', root,
+    '--registry', 'https://registry.invalid', '--write', output,
+  ], { encoding: 'utf8', env: { ...process.env, EVER_NPM_TOKEN: 'fixture', TEST_DIGEST: digest } });
+  const good = live('sha512-fixture==');
+  expect(good.stdout + good.stderr).toContain('0 failure(s)');
+  expect(good.status).toBe(0);
+  const saved = readFileSync(output, 'utf8');
+  const snapshot = parseSnapshot(saved, 'out.json');
+  expect(snapshot.publications).toContainEqual({
+    name: '@ever-co/demo', version: '0.1.0', integrity: 'sha512-fixture==',
+    source: { repo: 'gate-fixture', commit: head },
+  });
+  expect(snapshot.publications).toContainEqual(expect.objectContaining({ name: '@ever-co/external' }));
+  expect(snapshot.excluded).toEqual([{ name: '@ever-co/demo', version: '0.0.1' }]);
+
+  const drift = live('sha512-swapped==');
+  expect(drift.status).toBe(1);
+  expect(drift.stderr).toContain('FAIL PIN @ever-co/external@0.1.0');
+  expect(readFileSync(output, 'utf8')).toBe(saved);
+  const incomplete = live('');
+  expect(incomplete.status).toBe(2);
+  expect(incomplete.stderr).toContain('integrity');
+  expect(readFileSync(output, 'utf8')).toBe(saved);
+}, 90000);

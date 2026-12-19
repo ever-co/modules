@@ -269,7 +269,13 @@ export function fromPackument(name, body) {
   const entries = Object.entries(body?.versions ?? {});
   if (!entries.length) throw new Error(name + ' reports no published version');
   return entries
-    .map(([version, entry]) => ({ name, version, integrity: entry?.dist?.integrity ?? null, source: null }))
+    .map(([version, entry]) => {
+      const integrity = entry?.dist?.integrity;
+      if (!semver.test(version) || !/^(sha512-|sha256-)[A-Za-z0-9+/=]+$/.test(integrity ?? '')) {
+        throw new Error(name + '@' + version + ' reports an invalid version or integrity');
+      }
+      return { name, version, integrity, source: null };
+    })
     .sort((a, b) => compare(a.version, b.version));
 }
 
@@ -395,17 +401,40 @@ async function main(argv) {
   }
   if (!tags.length) console.warn('WARN NO-TAGS ' + origin + ' has no release tag; a shallow checkout has none either');
 
+  // The release manifest and the lockfile belong to the repository being gated and to the revision being
+  // gated: like every manifest they are read out of the commit, so --rev moves them and a working-tree
+  // edit counts only once it is committed.
+  const pinnedFile = 'tools/release-inputs.mjs';
+  const shown = git(repo, ['show', options.rev + ':' + pinnedFile]);
+  let pinned = [];
+  if (shown.status === 0) {
+    // The revision's own manifest is executed, not the one sitting in the working tree. A scratch file
+    // rather than a data: URL, because the module guards its command line with fileURLToPath.
+    const scratch = mkdtempSync(join(tmpdir(), 'release-gate-'));
+    try {
+      const staged = join(scratch, 'release-inputs.mjs');
+      writeFileSync(staged, shown.stdout);
+      pinned = (await import(pathToFileURL(staged).href)).releases ?? [];
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }
+
   let snapshot;
   try {
+    // Live checks still need the revision's source commits and exclusion decisions.
+    const baseline = options.live && !options.published
+      ? git(repo, ['show', options.rev + ':tools/release-registry.json']) : null;
     snapshot = options.published
       ? parseSnapshot(readFileSync(options.published, 'utf8'), options.published)
+      : baseline?.status === 0 ? parseSnapshot(baseline.stdout, 'tools/release-registry.json')
       : { publications: [], excluded: [] };
     snapshot.publications = [...snapshot.publications, ...options.expect.map(parseExpect)];
   } catch (error) {
     console.error('release gate: ' + error.message);
     return 2;
   }
-  const published = snapshot.publications;
+  let published = snapshot.publications;
 
   if (options.live) {
     const token = process.env[tokenVariable];
@@ -414,26 +443,33 @@ async function main(argv) {
         '; a job that runs on every push stays offline');
       return 2;
     }
-    const names = new Set([...published.map(record => record.name),
+    const names = new Set([...published.map(record => record.name), ...pinned.map(pin => pin.name),
       ...units.filter(unit => unit.kind === 'npm').map(unit => unit.name)]);
     published = [];
     for (const name of [...names].sort()) {
       const url = options.registry.replace(/\/+$/, '') + '/' + name.replace('/', '%2f');
-      const response = await fetch(url, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' } });
+      const response = await fetch(url, {
+        redirect: 'error', signal: AbortSignal.timeout(30000),
+        headers: { authorization: 'Bearer ' + token, accept: 'application/json' },
+      });
       if (!response.ok) {
         console.error('release gate: ' + name + ' answered ' + response.status + ' at ' + url);
         return 2;
       }
       try {
-        published.push(...fromPackument(name, await response.json()));
+        for (const record of fromPackument(name, await response.json())) {
+          const previous = snapshot.publications.find(item =>
+            item.name === name && item.version === record.version);
+          if (previous?.integrity && previous.integrity !== record.integrity) {
+            throw new Error(name + '@' + record.version + ' changed integrity since the recorded publication');
+          }
+          if (previous?.source) record.source = previous.source;
+          published.push(record);
+        }
       } catch (error) {
         console.error('release gate: ' + error.message);
         return 2;
       }
-    }
-    if (options.write) {
-      writeFileSync(options.write, JSON.stringify({ publications: published, excluded: snapshot.excluded }, undefined, 2) + '\n');
-      console.log('wrote ' + published.length + ' published versions to ' + options.write);
     }
   }
 
@@ -464,24 +500,6 @@ async function main(argv) {
   };
 
   const result = compareReleases({ rev: options.rev, units, tags, published, excluded: snapshot.excluded, read, origin });
-  // The release manifest and the lockfile belong to the repository being gated and to the revision being
-  // gated: like every manifest they are read out of the commit, so --rev moves them and a working-tree
-  // edit counts only once it is committed.
-  const pinnedFile = 'tools/release-inputs.mjs';
-  const shown = git(repo, ['show', options.rev + ':' + pinnedFile]);
-  let pinned = [];
-  if (shown.status === 0) {
-    // The revision's own manifest is executed, not the one sitting in the working tree. A scratch file
-    // rather than a data: URL, because the module guards its command line with fileURLToPath.
-    const scratch = mkdtempSync(join(tmpdir(), 'release-gate-'));
-    try {
-      const staged = join(scratch, 'release-inputs.mjs');
-      writeFileSync(staged, shown.stdout);
-      pinned = (await import(pathToFileURL(staged).href)).releases ?? [];
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
-  }
   if (!pinned.length) result.notes.push('no release inputs in ' + origin + ': nothing here consumes a published primitive');
   const lockFile = 'pnpm-lock.yaml';
   const lock = git(repo, ['show', options.rev + ':' + lockFile]);
@@ -502,6 +520,11 @@ async function main(argv) {
   console.log('release gate: ' + origin + '@' + options.rev.slice(0, 8) + ' checked ' + gated.size + '/' +
     units.length + ' units against ' + tags.length + ' tags and ' + published.length + ' published versions: ' +
     failures.length + ' failure(s), ' + result.warnings.length + ' warning(s)');
+  if (options.live && options.write && !failures.length) {
+    const excluded = snapshot.excluded.map(entry => entry.name + '@' + entry.version);
+    writeFileSync(options.write, JSON.stringify({ publications: published, excluded }, undefined, 2) + '\n');
+    console.log('wrote ' + published.length + ' published versions to ' + options.write);
+  }
   return failures.length ? 1 : 0;
 }
 
