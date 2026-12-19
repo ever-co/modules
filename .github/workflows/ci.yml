@@ -24,6 +24,11 @@ jobs:
           persist-credentials: false
           # Release tags are one of the three sources; a shallow checkout would have none.
           fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The gate has to run on the Node this repository pins, not on whatever image a runner ships.
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Gate the published versions against their tags
         run: node tools/release-gate.mjs --published tools/release-registry.json --verbose
 
