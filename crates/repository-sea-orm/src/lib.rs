@@ -417,14 +417,29 @@ mod tests {
         }
     }
 
-    fn select(scope: &Row, declared: &Binding) -> Result<String, Error> {
-        let mut query = Query::select();
-        query
-            .columns(["id", "tenantId", "organizationId", "body"])
-            .from(Alias::new(&declared.table))
-            .cond_where(declared.predicate(scope, &[&[]], false)?);
-        Ok(query.to_string(sea_orm::sea_query::SqliteQueryBuilder))
+    /// A statement rendered for one named dialect: inlined, and the same statement with its values bound —
+    /// `(inline, bound, values)`, the second being the form a driver puts on the wire. Gap (3): every `SQL-`
+    /// vector compares the whole statement in both forms; containment (`sql.contains(..)`) accepted anything
+    /// that merely mentioned the fragments, and could not tell a bound statement from an inlined one.
+    macro_rules! rendered {
+        ($scope:expr, $declared:expr, $builder:expr) => {{
+            let mut statement = Query::select();
+            statement
+                .columns(["id", "tenantId", "organizationId", "body"])
+                .from(Alias::new(&$declared.table))
+                .cond_where($declared.predicate($scope, &[&[]], false)?);
+            let inline = statement.to_string($builder);
+            let (bound, values) = statement.build($builder);
+            let values: Vec<String> = values
+                .into_iter()
+                .map(|value| format!("{value:?}"))
+                .collect();
+            (inline, bound, values)
+        }};
     }
+
+    const SELECT_COLUMNS: &str = "SELECT \"id\", \"tenantId\", \"organizationId\", \"body\"";
+    const FROM_CATALOG: &str = "FROM \"catalog\"";
 
     fn context(kind: &str, permissions: &[&str]) -> Result<ExecutionContext, ContextError> {
         ExecutionContext::try_from(ContextInput {
@@ -446,20 +461,37 @@ mod tests {
             ("tenantId".to_owned(), None),
             ("organizationId".to_owned(), None),
         ]);
-        let sql = select(&scope, &binding(Scope::Global))?;
-        assert!(sql.contains(r#""tenantId" IS NULL"#), "{sql}");
-        assert!(sql.contains(r#""organizationId" IS NULL"#), "{sql}");
-        assert!(!sql.contains(r#""tenantId" ="#), "{sql}");
+        let declared = binding(Scope::Global);
+        let (inline, bound, values) =
+            rendered!(&scope, &declared, sea_orm::sea_query::SqliteQueryBuilder);
+        let statement = format!(
+            "{SELECT_COLUMNS} {FROM_CATALOG} WHERE \"organizationId\" IS NULL AND \"tenantId\" IS NULL"
+        );
+        assert_eq!(inline, statement);
+        // An absence carries no value, so the statement a driver sends is this same text.
+        assert_eq!(bound, statement);
+        assert_eq!(values, Vec::<String>::new());
         Ok(())
     }
 
     #[test]
     fn a_tenant_read_still_states_the_tenant_it_names() -> Result<(), Error> {
         let scope = Row::from([("tenantId".to_owned(), Some("t0".to_owned()))]);
-        let sql = select(&scope, &binding(Scope::Tenant))?;
-        // The renderer inlines the value; what matters is that the rung is stated equal, never absent.
-        assert!(sql.contains(r#""tenantId" = 't0'"#), "{sql}");
-        assert!(!sql.contains("IS NULL"), "{sql}");
+        let declared = binding(Scope::Tenant);
+        let (inline, bound, values) =
+            rendered!(&scope, &declared, sea_orm::sea_query::SqliteQueryBuilder);
+        // The rung is stated equal, never absent, and the whole statement answers, not a fragment of it.
+        assert_eq!(
+            inline,
+            format!("{SELECT_COLUMNS} {FROM_CATALOG} WHERE \"tenantId\" = 't0'")
+        );
+        // On the wire the value travels bound: the inlined text is what a probe renders, never what a driver
+        // sends, so both forms are pinned as the two different statements they are.
+        assert_eq!(
+            bound,
+            format!("{SELECT_COLUMNS} {FROM_CATALOG} WHERE \"tenantId\" = ?")
+        );
+        assert_eq!(values, [r#"String(Some("t0"))"#.to_owned()]);
         Ok(())
     }
 
@@ -489,9 +521,55 @@ mod tests {
         let absent = Row::from([("tenantId".to_owned(), None)]);
         let empty = Row::from([("tenantId".to_owned(), Some(String::new()))]);
         let declared = binding(Scope::Tenant);
-        assert!(select(&absent, &declared)?.contains(r#""tenantId" IS NULL"#));
-        // An empty string is a value the caller wrote; a declared absence is a different predicate.
-        assert!(select(&empty, &declared)?.contains(r#""tenantId" = ''"#));
+        let (absent_inline, absent_bound, absent_values) =
+            rendered!(&absent, &declared, sea_orm::sea_query::SqliteQueryBuilder);
+        let (empty_inline, empty_bound, empty_values) =
+            rendered!(&empty, &declared, sea_orm::sea_query::SqliteQueryBuilder);
+        let absence = format!("{SELECT_COLUMNS} {FROM_CATALOG} WHERE \"tenantId\" IS NULL");
+        assert_eq!(absent_inline, absence);
+        assert_eq!(absent_bound, absence);
+        assert_eq!(absent_values, Vec::<String>::new());
+        // An empty string is a value the caller wrote: a different predicate, a different statement, and a
+        // bound parameter where the absence carries none.
+        assert_eq!(
+            empty_inline,
+            format!("{SELECT_COLUMNS} {FROM_CATALOG} WHERE \"tenantId\" = ''")
+        );
+        assert_eq!(
+            empty_bound,
+            format!("{SELECT_COLUMNS} {FROM_CATALOG} WHERE \"tenantId\" = ?")
+        );
+        assert_eq!(empty_values, [r#"String(Some(""))"#.to_owned()]);
+        Ok(())
+    }
+
+    /// Three renderers, three statements from one binding: a vector that does not name its dialect cannot be
+    /// compared at all, and a vector that compares the inlined text cannot be met by a bound driver statement.
+    #[test]
+    fn a_statement_vector_names_the_dialect_it_was_rendered_with() -> Result<(), Error> {
+        let scope = Row::from([("tenantId".to_owned(), Some("t0".to_owned()))]);
+        let declared = binding(Scope::Tenant);
+        let (sqlite, sqlite_bound, _) =
+            rendered!(&scope, &declared, sea_orm::sea_query::SqliteQueryBuilder);
+        let (postgres, postgres_bound, postgres_values) =
+            rendered!(&scope, &declared, sea_orm::sea_query::PostgresQueryBuilder);
+        let (mysql, mysql_bound, mysql_values) =
+            rendered!(&scope, &declared, sea_orm::sea_query::MysqlQueryBuilder);
+        let quoted = format!("{SELECT_COLUMNS} {FROM_CATALOG}");
+        assert_eq!(sqlite, format!("{quoted} WHERE \"tenantId\" = 't0'"));
+        assert_eq!(postgres, format!("{quoted} WHERE \"tenantId\" = 't0'"));
+        assert_eq!(
+            mysql,
+            "SELECT `id`, `tenantId`, `organizationId`, `body` FROM `catalog` WHERE `tenantId` = 't0'"
+        );
+        // The bound form is where the dialects part company: `?` for SQLite and MySQL, `$1` for Postgres.
+        assert_eq!(sqlite_bound, format!("{quoted} WHERE \"tenantId\" = ?"));
+        assert_eq!(postgres_bound, format!("{quoted} WHERE \"tenantId\" = $1"));
+        assert_eq!(
+            mysql_bound,
+            "SELECT `id`, `tenantId`, `organizationId`, `body` FROM `catalog` WHERE `tenantId` = ?"
+        );
+        assert_eq!(postgres_values, mysql_values);
         Ok(())
     }
 }

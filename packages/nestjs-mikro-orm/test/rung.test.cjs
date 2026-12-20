@@ -105,4 +105,33 @@ test('reassign moves a row up the ladder, and the row leaves the rung it was on'
   expect(await query('SELECT tenant_id AS tenantId FROM install WHERE stock_code = \'inst-2\'')).toEqual([{ tenantId: 'a' }]);
   expect(await find(installer, globalBinding)).toEqual([]);
   expect(await find(installer, tenantBinding)).toEqual([{ code: 'inst-2', qty: 5, tenantId: 'a' }]);
+  // Gap (4): the typeorm suite refuses a move downward (packages/nestjs-typeorm/test/rung.test.cjs:117-118) and
+  // this suite never did, so nothing proved the MikroORM binding stops at the rung it stands on either.
+  await expect(run(installer, repo => repo.reassign([{ code: 'inst-2' }], 'global', REASSIGN_PERMISSION), globalBinding))
+    .rejects.toThrow(/up a declared rung/);
+  expect(await query('SELECT tenant_id AS tenantId FROM install WHERE stock_code = \'inst-2\''))
+    .toEqual([{ tenantId: 'a' }]);
+  expect(await find(installer, tenantBinding)).toEqual([{ code: 'inst-2', qty: 5, tenantId: 'a' }]);
+});
+
+// Gap (4), second half: on a write the absence the kit stamped on the branch has to reach the driver as
+// `is null`. Dropped on the way, the same statement matches the tenant's row too, and no test here covered
+// the write path at all (the read path is covered above).
+test('a write states the declared absence and touches only the rows at the binding rung', async () => {
+  await installRow('inst-1', 1);                                          // the installation row: the global rung
+  await run(user, repo => repo.insert({ code: 'own-1', qty: 2 }), tenantBinding);   // somebody else's row
+  // An ordinary caller cannot put the marker in a write at all: the rung gate answers first, nothing changes.
+  await expect(run(user, repo => repo.update([{ qty: SCOPE_ABSENT }], { qty: 7 }), globalBinding))
+    .rejects.toThrow(/Writing an installation row requires a service or system actor with scope:global:write/);
+  expect(await query('SELECT stock_code AS code, qty FROM install ORDER BY stock_code'))
+    .toEqual([{ code: 'inst-1', qty: 1 }, { code: 'own-1', qty: 2 }]);
+  // The only row a global binding may write is one whose scope columns are null, so a branch that names a
+  // value only the tenant's row carries must change nothing: it is the stated absence doing the filtering.
+  expect(await run(installer, repo => repo.update([{ qty: 2 }], { qty: 9 }), globalBinding)).toBe(0);
+  expect(await query('SELECT stock_code AS code, qty, tenant_id AS tenantId FROM install ORDER BY stock_code'))
+    .toEqual([{ code: 'inst-1', qty: 1, tenantId: null }, { code: 'own-1', qty: 2, tenantId: 'a' }]);
+  // And the marker does reach the driver: the installation row, and only it, is updated.
+  expect(await run(installer, repo => repo.update([{ code: 'inst-1' }], { qty: 9 }), globalBinding)).toBe(1);
+  expect(await query('SELECT stock_code AS code, qty, tenant_id AS tenantId FROM install ORDER BY stock_code'))
+    .toEqual([{ code: 'inst-1', qty: 9, tenantId: null }, { code: 'own-1', qty: 2, tenantId: 'a' }]);
 });

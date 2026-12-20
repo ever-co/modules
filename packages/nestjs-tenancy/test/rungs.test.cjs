@@ -47,6 +47,26 @@ test('no spec means the declaration of today, so a two-argument call is unchange
   await repo.find(user, [{ id: 'a', tenantId: 'north' }]);
   expect(fake.find).toHaveBeenCalledWith([{ id: 'a', tenantId: 'north' }]);
 });
+// Gap (1): the third rung of `defaultScopeSpec`. Only `tenant` and `organization` were asserted, so the
+// declaration a global call site gets when it names no `spec` was never read out.
+test('the global default names its own rung and no scope column, and keeps the rung write gate', async () => {
+  expect(defaultScopeSpec('global')).toEqual({ level: 'global', rungs: ['global'], columns: {} });
+  const fake = adapter();
+  const repo = createScopedRepository('global', fake, defaultScopeSpec('global'));
+  await repo.find(user, [{ id: 'inst-1' }]);
+  // The conjunction states only what the declaration names: a global table names no scope column, so the
+  // branch it sends is the caller's own - which is exactly today's global table, unchanged.
+  expect(fake.find).toHaveBeenCalledWith([{ id: 'inst-1' }]);
+  // The gate belongs to the rung, not to the declaration: the default does not open the installation write.
+  await expect(repo.insert(user, { id: 'inst-1', qty: 1 })).rejects.toThrow(/installation row/);
+  expect(fake.insert).not.toHaveBeenCalled();
+  fake.insert.mockImplementationOnce(values => ({ ...values }));
+  expect(await repo.insert(installer([GLOBAL_WRITE_PERMISSION]), { id: 'inst-1', qty: 1 }))
+    .toMatchObject({ id: 'inst-1', qty: 1 });
+  // A caller still cannot state a scope the declaration does not hold, nor the absence it is not entitled to.
+  await expect(repo.find(user, [{ tenantId: 'north' }])).rejects.toThrow(/Conflicting scope/);
+  await expect(repo.find(user, [{ qty: SCOPE_ABSENT }])).rejects.toThrow(/Unsupported field value/);
+});
 
 test('a global binding states the declared scope columns absent', async () => {
   const fake = adapter();
@@ -105,11 +125,22 @@ test('a tenant binding on the same table stamps its own rung and nulls the weake
     .toMatchObject({ id: 'a', qty: 1, tenantId: 'north', organizationId: null });
 });
 
-test('a declared scope column is never a writable field', () => {
+test('a declared scope column is never a writable field, in the words the kit really throws', () => {
   const fake = adapter();
   fake.fields.push('organizationId');
   // The kit refuses a scope name among the mapped fields, so a driver can never expose one as writable.
-  expect(() => bindScopedRepository('tenant', fake, rungSpec)).toThrow(/Invalid or ambiguous mapped field/);
+  // Gap (5): the published vector carries this sentence, so it is pinned whole - regex fragments let the kit
+  // reword the refusal, or add the offending name, and the published text drifts with nobody noticing.
+  expect(() => bindScopedRepository('tenant', fake, rungSpec)).toThrow(TypeError);
+  expect(() => bindScopedRepository('tenant', fake, rungSpec))
+    .toThrow(new TypeError('Invalid or ambiguous mapped field'));
+  // Which sentence arrives is itself the guarantee's wording: the standard column name is refused as a reserved
+  // field, a name the declaration chose for itself is refused as a declared scope column.
+  const named = { ...rungSpec, columns: { tenant: 'orgKey', organization: 'organizationId' } };
+  const other = adapter();
+  other.fields.push('orgKey');
+  expect(() => bindScopedRepository('tenant', other, named))
+    .toThrow(new TypeError('A mapped field is a declared scope column'));
 });
 
 test('reassign is the only operation that moves a row, upward only, under a named permission', async () => {
