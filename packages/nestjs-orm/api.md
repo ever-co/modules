@@ -6,7 +6,7 @@
 import { DynamicModule, FactoryProvider, ModuleMetadata } from "@nestjs/common";
 import { ExecutionContext } from "@ever-co/nestjs-context";
 import { DomainEvent, EventOutbox } from "@ever-co/nestjs-events";
-import { Branches, FieldMap, OrganizationEntity, PersistenceAdapter, TenantEntity } from "@ever-co/nestjs-tenancy";
+import { Branches, FieldMap, OrganizationEntity, PersistenceAdapter, RungEntity, ScopeRung, ScopeSpec, ScopedPersistenceAdapter, TenantEntity } from "@ever-co/nestjs-tenancy";
 /** Storage metadata for ordinary scalar tables. The ORM adapter resolves names during bootstrap. */
 interface Field {
   readonly name: string;
@@ -113,20 +113,22 @@ export interface OrmOptions<Manager> {
   readonly driver: TransactionDriver<Manager>;
   readonly outbox: EventOutbox<Manager>;
 }
-export interface TransactionRepository<Row extends TenantEntity> {
+export interface TransactionRepository<Row extends RungEntity> {
   find(branches: Branches): Promise<readonly Row[]>;
   insert(values: FieldMap): Promise<Row>;
   update(branches: Branches, values: FieldMap): Promise<number>;
   remove(branches: Branches): Promise<number>;
+  /** The only operation that moves a row to a declared rung above this binding's, under a named permission. */
+  reassign(branches: Branches, to: ScopeRung, permission: string): Promise<number>;
 }
 declare const rowType: unique symbol;
 /** Opaque capability issued by one host. The token carries no connection or transaction data. */
-export interface RepositoryBinding<Row extends TenantEntity> {
+export interface RepositoryBinding<Row extends RungEntity> {
   readonly [rowType]: Row;
 }
 export interface UnitOfWork {
   readonly context: ExecutionContext;
-  repository<Row extends TenantEntity>(binding: RepositoryBinding<Row>): TransactionRepository<Row>;
+  repository<Row extends RungEntity>(binding: RepositoryBinding<Row>): TransactionRepository<Row>;
   enqueue(event: DomainEvent): Promise<void>;
 }
 export interface OrmHost<Manager> {
@@ -134,6 +136,9 @@ export interface OrmHost<Manager> {
   readonly dialect: TransactionDriver<Manager>['dialect'];
   bind<Row extends OrganizationEntity>(level: 'organization', factory: (manager: Manager) => PersistenceAdapter<Row>): RepositoryBinding<Row>;
   bind<Row extends TenantEntity>(level: 'tenant', factory: (manager: Manager) => PersistenceAdapter<Row>): RepositoryBinding<Row>;
+  /** A rung binding names the declaration its mapping made (`scopeSpec(mapping.scope)`), so a consumer cannot
+        choose a rung the table does not have. `global` is reachable through this overload and nothing else. */
+  bind<Row extends RungEntity>(level: ScopeRung, factory: (manager: Manager) => ScopedPersistenceAdapter<Row>, spec: ScopeSpec): RepositoryBinding<Row>;
   transaction<T>(context: ExecutionContext, work: (unit: UnitOfWork) => Promise<T>, existing?: UnitOfWork): Promise<T>;
 }
 export declare const ORM_HOST: unique symbol;
@@ -152,7 +157,7 @@ export {};
 import { DynamicModule, FactoryProvider, ModuleMetadata } from "@nestjs/common";
 import { ExecutionContext } from "@ever-co/nestjs-context";
 import { DomainEvent, EventOutbox } from "@ever-co/nestjs-events";
-import { Branches, FieldMap, OrganizationEntity, PersistenceAdapter, TenantEntity } from "@ever-co/nestjs-tenancy";
+import { Branches, FieldMap, OrganizationEntity, PersistenceAdapter, RungEntity, ScopeRung, ScopeSpec, ScopedPersistenceAdapter, TenantEntity } from "@ever-co/nestjs-tenancy";
 /** Storage metadata for ordinary scalar tables. The ORM adapter resolves names during bootstrap. */
 interface Field {
   readonly name: string;
@@ -259,20 +264,22 @@ export interface OrmOptions<Manager> {
   readonly driver: TransactionDriver<Manager>;
   readonly outbox: EventOutbox<Manager>;
 }
-export interface TransactionRepository<Row extends TenantEntity> {
+export interface TransactionRepository<Row extends RungEntity> {
   find(branches: Branches): Promise<readonly Row[]>;
   insert(values: FieldMap): Promise<Row>;
   update(branches: Branches, values: FieldMap): Promise<number>;
   remove(branches: Branches): Promise<number>;
+  /** The only operation that moves a row to a declared rung above this binding's, under a named permission. */
+  reassign(branches: Branches, to: ScopeRung, permission: string): Promise<number>;
 }
 declare const rowType: unique symbol;
 /** Opaque capability issued by one host. The token carries no connection or transaction data. */
-export interface RepositoryBinding<Row extends TenantEntity> {
+export interface RepositoryBinding<Row extends RungEntity> {
   readonly [rowType]: Row;
 }
 export interface UnitOfWork {
   readonly context: ExecutionContext;
-  repository<Row extends TenantEntity>(binding: RepositoryBinding<Row>): TransactionRepository<Row>;
+  repository<Row extends RungEntity>(binding: RepositoryBinding<Row>): TransactionRepository<Row>;
   enqueue(event: DomainEvent): Promise<void>;
 }
 export interface OrmHost<Manager> {
@@ -280,6 +287,9 @@ export interface OrmHost<Manager> {
   readonly dialect: TransactionDriver<Manager>['dialect'];
   bind<Row extends OrganizationEntity>(level: 'organization', factory: (manager: Manager) => PersistenceAdapter<Row>): RepositoryBinding<Row>;
   bind<Row extends TenantEntity>(level: 'tenant', factory: (manager: Manager) => PersistenceAdapter<Row>): RepositoryBinding<Row>;
+  /** A rung binding names the declaration its mapping made (`scopeSpec(mapping.scope)`), so a consumer cannot
+        choose a rung the table does not have. `global` is reachable through this overload and nothing else. */
+  bind<Row extends RungEntity>(level: ScopeRung, factory: (manager: Manager) => ScopedPersistenceAdapter<Row>, spec: ScopeSpec): RepositoryBinding<Row>;
   transaction<T>(context: ExecutionContext, work: (unit: UnitOfWork) => Promise<T>, existing?: UnitOfWork): Promise<T>;
 }
 export declare const ORM_HOST: unique symbol;

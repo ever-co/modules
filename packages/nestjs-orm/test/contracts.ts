@@ -68,6 +68,23 @@ const install = defineEntityMapping({
   primary: ['id'], indexes: [], references: [],
 });
 const rungSpec = scopeSpec(install.scope);
-void rungSpec;
+host.bind('global', manager => ({
+  fields: ['id'],
+  find: async () => [],
+  insert: async () => {
+    await manager.saveRow('id');
+    return { tenantId: null, id: 'id' };
+  },
+  update: async () => 1,
+  remove: async () => 1,
+}), rungSpec);
+// @ts-expect-error a global binding names the declaration its mapping made
+host.bind('global', manager => ({
+  fields: ['id'],
+  find: async () => [],
+  insert: async () => ({ tenantId: null, id: 'id' }),
+  update: async () => 1,
+  remove: async () => 1,
+}));
 // @ts-expect-error a rung is a level of the ladder, not a free string
 defineEntityMapping({ ...install, scope: { level: 'tenant', tenant: 'tenantId', rungs: ['planet'] } });

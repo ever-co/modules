@@ -7,8 +7,10 @@ import { createExecutionContext, type ExecutionContext } from '@ever-co/nestjs-c
 import { createEvent, type DomainEvent, type EventOutbox } from '@ever-co/nestjs-events';
 import { migrationDialect } from '@ever-co/nestjs-migrations';
 import {
-  createScopedRepository, type Branches, type FieldMap, type OrganizationEntity,
-  type PersistenceAdapter, type ScopeLevel, type TenantEntity,
+  bindScopedRepository, defaultScopeSpec, RUNGS,
+  type Branches, type FieldMap, type OrganizationEntity, type PersistenceAdapter,
+  type RungEntity, type ScopedPersistenceAdapter, type ScopeLevel, type ScopeRung, type ScopeSpec,
+  type TenantEntity,
 } from '@ever-co/nestjs-tenancy';
 
 export interface TransactionDriver<Manager> {
@@ -66,23 +68,25 @@ export interface OrmOptions<Manager> {
   readonly outbox: EventOutbox<Manager>;
 }
 
-export interface TransactionRepository<Row extends TenantEntity> {
+export interface TransactionRepository<Row extends RungEntity> {
   find(branches: Branches): Promise<readonly Row[]>;
   insert(values: FieldMap): Promise<Row>;
   update(branches: Branches, values: FieldMap): Promise<number>;
   remove(branches: Branches): Promise<number>;
+  /** The only operation that moves a row to a declared rung above this binding's, under a named permission. */
+  reassign(branches: Branches, to: ScopeRung, permission: string): Promise<number>;
 }
 
 declare const rowType: unique symbol;
 
 /** Opaque capability issued by one host. The token carries no connection or transaction data. */
-export interface RepositoryBinding<Row extends TenantEntity> {
+export interface RepositoryBinding<Row extends RungEntity> {
   readonly [rowType]: Row;
 }
 
 export interface UnitOfWork {
   readonly context: ExecutionContext;
-  repository<Row extends TenantEntity>(binding: RepositoryBinding<Row>): TransactionRepository<Row>;
+  repository<Row extends RungEntity>(binding: RepositoryBinding<Row>): TransactionRepository<Row>;
   enqueue(event: DomainEvent): Promise<void>;
 }
 
@@ -94,6 +98,11 @@ export interface OrmHost<Manager> {
   ): RepositoryBinding<Row>;
   bind<Row extends TenantEntity>(
     level: 'tenant', factory: (manager: Manager) => PersistenceAdapter<Row>,
+  ): RepositoryBinding<Row>;
+  /** A rung binding names the declaration its mapping made (`scopeSpec(mapping.scope)`), so a consumer cannot
+      choose a rung the table does not have. `global` is reachable through this overload and nothing else. */
+  bind<Row extends RungEntity>(
+    level: ScopeRung, factory: (manager: Manager) => ScopedPersistenceAdapter<Row>, spec: ScopeSpec,
   ): RepositoryBinding<Row>;
   transaction<T>(
     context: ExecutionContext, work: (unit: UnitOfWork) => Promise<T>, existing?: UnitOfWork,
@@ -134,18 +143,23 @@ export function createOrmHost<Manager>({ driver, outbox }: OrmOptions<Manager>):
   const enqueue = outbox.enqueue.bind(outbox);
   const mappings = new WeakMap<object, {
     level: ScopeLevel;
-    factory: (manager: Manager) => PersistenceAdapter<TenantEntity>;
+    factory: (manager: Manager) => ScopedPersistenceAdapter<RungEntity>;
+    spec: ScopeSpec;
   }>();
   const joins = new WeakMap<UnitOfWork, Join>();
 
-  function bind<Row extends TenantEntity>(
-    level: ScopeLevel, factory: (manager: Manager) => PersistenceAdapter<Row>,
+  function bind<Row extends RungEntity>(
+    level: ScopeLevel, factory: (manager: Manager) => ScopedPersistenceAdapter<Row>, spec?: ScopeSpec,
   ): RepositoryBinding<Row> {
-    if ((level !== 'tenant' && level !== 'organization') || typeof factory !== 'function') {
+    if (!RUNGS.includes(level) || typeof factory !== 'function') {
       throw new TypeError('Invalid repository binding');
     }
+    // Only a mapping that declared the rung can produce a `global` binding; the host never invents a spec.
+    if (level === 'global' && spec === undefined) throw new TypeError('A global binding needs the mapping scope declaration');
+    const declared = spec ?? defaultScopeSpec(level);
+    if (!declared.rungs.includes(level)) throw new TypeError('Binding level is not a declared rung of the table');
     const token = Object.freeze({}) as RepositoryBinding<Row>;
-    mappings.set(token, { level, factory });
+    mappings.set(token, { level, factory, spec: declared });
     return token;
   }
 
@@ -177,19 +191,20 @@ export function createOrmHost<Manager>({ driver, outbox }: OrmOptions<Manager>):
         return task;
       }
 
-      function repository<Row extends TenantEntity>(token: RepositoryBinding<Row>): TransactionRepository<Row> {
+      function repository<Row extends RungEntity>(token: RepositoryBinding<Row>): TransactionRepository<Row> {
         checkActive();
         const mapping = mappings.get(token);
         if (!mapping) throw new TypeError('Unknown or foreign repository binding');
-        const adapter = mapping.factory(manager);
-        const scoped = mapping.level === 'organization'
-          ? createScopedRepository('organization', adapter as PersistenceAdapter<OrganizationEntity>)
-          : createScopedRepository('tenant', adapter);
+        const adapter = mapping.factory(manager) as ScopedPersistenceAdapter<Row>;
+        // One call, one level, one declaration: the rung comes from the mapping recorded at bind() time, so
+        // `'Binding level is not a declared rung of the table'` stays the host's refusal, not the consumer's.
+        const scoped = bindScopedRepository(mapping.level, adapter, mapping.spec);
         const bound: TransactionRepository<Row> = {
           find: branches => run(() => scoped.find(context, branches)) as Promise<readonly Row[]>,
           insert: values => run(() => scoped.insert(context, values)) as Promise<Row>,
           update: (branches, data) => run(() => scoped.update(context, branches, data)),
           remove: branches => run(() => scoped.remove(context, branches)),
+          reassign: (branches, to, permission) => run(() => scoped.reassign(context, branches, to, permission)),
         };
         return Object.freeze(bound);
       }
