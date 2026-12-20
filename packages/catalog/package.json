@@ -1,0 +1,63 @@
+{
+  "name": "@ever-co/catalog-nestjs",
+  "version": "0.1.0",
+  "description": "Scoped catalog publication reads and atomic product and variant changes for NestJS",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ever-co/modules.git",
+    "directory": "packages/catalog"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "api.md"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "module-sync": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "nx": {
+    "tags": [
+      "layer:module"
+    ]
+  },
+  "scripts": {
+    "build": "node ../../tools/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ever-co/nestjs-access": "workspace:^",
+    "@ever-co/nestjs-context": "workspace:^",
+    "@ever-co/nestjs-module": "workspace:^",
+    "@ever-co/nestjs-orm": "workspace:^"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.0.0"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.7.0",
+    "@types/node": "26.6.12"
+  }
+}
