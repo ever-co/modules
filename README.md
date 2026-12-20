@@ -6,7 +6,7 @@ Independent NestJS and Rust host contracts and modules. Applications supply thei
 
 ## Release inputs
 
-The workspace accepts only exact versions of external primitives listed in [the release manifest](tools/release-inputs.mjs). To stage private dependencies, obtain the approved tarballs from an authorized registry reader and run `node tools/release-inputs.mjs <archive-directory>`. The helper checks each SHA-512 digest before writing under the ignored `.artifacts` directory. It never requests credentials or overwrites a different release. Keep registry settings and tarballs outside version control.
+The workspace accepts only exact versions of external primitives listed in [the release manifest](tools/release-inputs.mjs). To stage private dependencies, obtain the approved tarballs from an authorized registry reader and run `node tools/release-inputs.mjs <archive-directory>`. A machine that can reach the private registry can fetch them itself: `EVER_NPM_TOKEN=<reader token> node tools/release-inputs.mjs --registry <registry-url>` requests exactly the four manifest paths, and a byte whose SHA-512 digest differs from the manifest is refused before anything is written. The helper checks each SHA-512 digest before writing under the ignored `.artifacts` directory. It never overwrites a different release. Keep registry settings and tarballs outside version control.
 
 ## Release gate
 
