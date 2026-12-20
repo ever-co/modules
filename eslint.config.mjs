@@ -5,7 +5,7 @@ import parser from '@typescript-eslint/parser';
 export default [
   { ignores: ['**/dist/**', '**/node_modules/**', '.nx/**'] },
   {
-    files: ['tools/**/*.{cjs,mjs}', 'packages/**/*.ts', 'adapters/**/*.ts'],
+    files: ['tools/**/*.{cjs,mjs}', 'test/**/*.{cjs,mjs}', 'packages/**/*.ts', 'adapters/**/*.ts'],
     languageOptions: { parser, ecmaVersion: 'latest' },
     rules: { 'no-eval': 'error', 'no-implied-eval': 'error', 'no-debugger': 'error' },
   },

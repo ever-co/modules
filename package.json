@@ -8,12 +8,12 @@
     "node": ">=26.15.0"
   },
   "scripts": {
-    "lint": "eslint tools packages && node tools/policy.mjs",
+    "lint": "eslint tools packages test && node tools/policy.mjs",
     "build": "nx run-many -t build",
     "typecheck": "nx run-many -t typecheck",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "reports": "node tools/catalog.mjs --write",
-    "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && node tools/catalog.mjs && node tools/smoke.mjs && node tools/host.cjs && node tools/registry-host.cjs && node tools/orm-host.cjs && node tools/http-host.cjs && node packages/money/test/host.cjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && node test/cargo-workspace-merge-rule-2.mjs && node tools/catalog.mjs && node tools/smoke.mjs && node tools/host.cjs && node tools/registry-host.cjs && node tools/orm-host.cjs && node tools/http-host.cjs && node packages/money/test/host.cjs",
     "affected": "nx affected -t typecheck build",
     "release:private": "node tools/release.mjs",
     "release:gate": "node tools/release-gate.mjs --published tools/release-registry.json",
