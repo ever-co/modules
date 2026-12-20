@@ -16,6 +16,7 @@
 | [@ever-co/nestjs-tenancy](packages/nestjs-tenancy/README.md) | 0.1.0 | Scope every equality branch and write to an authenticated tenant or organization | @ever-co/nestjs-context@workspace:^ |
 | [@ever-co/nestjs-testing](packages/nestjs-testing/README.md) | 0.1.0 | Deterministic schema comparisons for module integration tests | None |
 | [@ever-co/nestjs-typeorm](packages/nestjs-typeorm/README.md) | 0.1.0 | Transaction-bound TypeORM repositories with scoped composite keys | @ever-co/nestjs-orm@workspace:^, @ever-co/nestjs-tenancy@workspace:^, typeorm@^1.1.2 (peer) |
+| [@ever-co/otp-nestjs](packages/otp/README.md) | 0.1.0 | Injectable authenticator enrollment, verification and single-use recovery codes for NestJS hosts | @ever-co/errors@0.1.0, @ever-co/nestjs-context@workspace:^, @ever-co/nestjs-module@workspace:^, @ever-co/nestjs-orm@workspace:^, @ever-co/otp@0.1.0, @nestjs/common@^12.0.0 (peer) |
 
 ## Rust crates
 

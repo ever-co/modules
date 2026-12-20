@@ -19,6 +19,12 @@ export const releases = Object.freeze([
     "file": "money-0.1.1.tgz"
   },
   {
+    "name": "@ever-co/otp",
+    "version": "0.1.0",
+    "integrity": "sha512-dhoR07Fzp3swA92Ve4Bwyjm5jKZ6MJzZDFVhPy4L6YkqT+76HiUYFHkpgkrVJaHfsGFEYtbGjZQebSY0m3zAxQ==",
+    "file": "otp-0.1.0.tgz"
+  },
+  {
     "name": "@ever-co/pagination",
     "version": "0.1.0",
     "integrity": "sha512-G3VZ9SluuFAJAuLE2G7H2B6XzUvxzHYxymyATAyNim4v7swZ52s98NpDNRXcxIF3O466ry13rUSJMn8Vn3W51Q==",

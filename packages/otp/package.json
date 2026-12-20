@@ -1,0 +1,64 @@
+{
+  "name": "@ever-co/otp-nestjs",
+  "version": "0.1.0",
+  "description": "Injectable authenticator enrollment, verification and single-use recovery codes for NestJS hosts",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ever-co/modules.git",
+    "directory": "packages/otp"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "api.md"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "module-sync": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "nx": {
+    "tags": [
+      "layer:module"
+    ]
+  },
+  "scripts": {
+    "build": "node ../../tools/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ever-co/errors": "0.1.0",
+    "@ever-co/nestjs-context": "workspace:^",
+    "@ever-co/nestjs-module": "workspace:^",
+    "@ever-co/nestjs-orm": "workspace:^",
+    "@ever-co/otp": "0.1.0"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.0.0"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.7.0",
+    "@types/node": "26.6.12"
+  }
+}

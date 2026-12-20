@@ -184,6 +184,7 @@ settings:
 overrides:
   '@ever-co/money@0.1.1': file:./.artifacts/money-0.1.1.tgz
   '@ever-co/errors@0.1.0': file:./.artifacts/errors-0.1.0.tgz
+  '@ever-co/otp@0.1.0': file:./.artifacts/otp-0.1.0.tgz
   '@ever-co/pagination@0.1.0': file:./.artifacts/pagination-0.1.0.tgz
   '@ever-co/query@0.1.0': file:./.artifacts/query-0.1.0.tgz
   glob@<15.0.5: 15.0.5
@@ -403,6 +404,31 @@ importers:
       typeorm:
         specifier: 1.1.4
         version: 1.1.4(better-sqlite3@13.2.0)(sql.js@1.17.0)(supports-color@8.1.1)
+
+  packages/otp:
+    dependencies:
+      '@ever-co/errors':
+        specifier: file:../../.artifacts/errors-0.1.0.tgz
+        version: file:.artifacts/errors-0.1.0.tgz
+      '@ever-co/nestjs-context':
+        specifier: workspace:^
+        version: link:../nestjs-context
+      '@ever-co/nestjs-module':
+        specifier: workspace:^
+        version: link:../nestjs-module
+      '@ever-co/nestjs-orm':
+        specifier: workspace:^
+        version: link:../nestjs-orm
+      '@ever-co/otp':
+        specifier: file:../../.artifacts/otp-0.1.0.tgz
+        version: file:.artifacts/otp-0.1.0.tgz
+    devDependencies:
+      '@nestjs/common':
+        specifier: 12.7.0
+        version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
 
 packages:
 
@@ -634,6 +660,10 @@ packages:
   '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
     resolution: {integrity: sha512-ds8jSwpfinu1idWXU3z7/zhy+R3/ottTa6VgxSx66UNeiLqCjWv6zaewcUlAz9tzBv5LqBSfTfFbjyBj/UkdRQ==, tarball: file:.artifacts/money-0.1.1.tgz}
     version: 0.1.1
+
+  '@ever-co/otp@file:.artifacts/otp-0.1.0.tgz':
+    resolution: {integrity: sha512-dhoR07Fzp3swA92Ve4Bwyjm5jKZ6MJzZDFVhPy4L6YkqT+76HiUYFHkpgkrVJaHfsGFEYtbGjZQebSY0m3zAxQ==, tarball: file:.artifacts/otp-0.1.0.tgz}
+    version: 0.1.0
 
   '@ever-co/pagination@file:.artifacts/pagination-0.1.0.tgz':
     resolution: {integrity: sha512-G3VZ9SluuFAJAuLE2G7H2B6XzUvxzHYxymyATAyNim4v7swZ52s98NpDNRXcxIF3O466ry13rUSJMn8Vn3W51Q==, tarball: file:.artifacts/pagination-0.1.0.tgz}
@@ -3245,6 +3275,10 @@ snapshots:
   '@ever-co/errors@file:.artifacts/errors-0.1.0.tgz': {}
 
   '@ever-co/money@file:.artifacts/money-0.1.1.tgz':
+    dependencies:
+      '@ever-co/errors': file:.artifacts/errors-0.1.0.tgz
+
+  '@ever-co/otp@file:.artifacts/otp-0.1.0.tgz':
     dependencies:
       '@ever-co/errors': file:.artifacts/errors-0.1.0.tgz
 

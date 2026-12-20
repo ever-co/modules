@@ -18,6 +18,7 @@ minimumReleaseAgeExclude:
 overrides:
   '@ever-co/money@0.1.1': file:./.artifacts/money-0.1.1.tgz
   '@ever-co/errors@0.1.0': file:./.artifacts/errors-0.1.0.tgz
+  '@ever-co/otp@0.1.0': file:./.artifacts/otp-0.1.0.tgz
   '@ever-co/pagination@0.1.0': file:./.artifacts/pagination-0.1.0.tgz
   '@ever-co/query@0.1.0': file:./.artifacts/query-0.1.0.tgz
   # Pin the tested glob API while coverage and test tools still request older major versions.
