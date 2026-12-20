@@ -1,6 +1,15 @@
 {
   "publications": [
     {
+      "name": "@ever-co/catalog-publication",
+      "version": "0.1.0",
+      "integrity": "sha512-MkMSwxblE94o97VP1MFVDDSS1mqkd1QPYX9UqU/nvqsOxlYxZuqOB3y70kyDBxg5wkbOlxgzfKod0UMBuvhJtg==",
+      "source": {
+        "repo": "primitives",
+        "commit": "b47df63b2a76ccc1a6f42284960abc5712c9945d"
+      }
+    },
+    {
       "name": "@ever-co/concurrency",
       "version": "0.1.0",
       "integrity": "sha512-SQk30m8slXY5VAQuN2HLq1R9CngTPXbPKHtJ5Lt0iEw5m//w5VoWxPiBTXYiPlIPen73xAnPVIn54mZiiF6ytQ==",
