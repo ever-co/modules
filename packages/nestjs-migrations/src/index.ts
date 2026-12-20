@@ -51,6 +51,17 @@ export interface MigrationHost {
 
 export const MIGRATION_HOST = Symbol.for('@ever-co/nestjs-migrations/host');
 
+const utf8 = new TextEncoder();
+
+// Rust sorts table names by their UTF-8 bytes. JS string order differs for supplementary characters.
+function compareBytes(left: Uint8Array, right: Uint8Array): number {
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    const delta = left[i]! - right[i]!;
+    if (delta !== 0) return delta;
+  }
+  return left.length - right.length;
+}
+
 function snapshot(records: readonly MigrationRecord[]): MigrationRecord[] {
   if (!Array.isArray(records)) throw new TypeError('Expected migration records');
   const ids = new Set<string>();
@@ -65,11 +76,15 @@ function snapshot(records: readonly MigrationRecord[]): MigrationRecord[] {
     if (!Array.isArray(tables) || tables.length === 0) {
       throw new TypeError('Migration ' + id + ' claims no table');
     }
+    const names = new Map<string, Uint8Array>();
     for (const table of tables) {
       if (typeof table !== 'string' || !table || table.length > 63 || table.trim() !== table ||
-          /[.\x00-\x1f\x7f]/u.test(table)) {
+          /[.\x00-\x1f\x7f\ud800-\udfff]/u.test(table)) {
         throw new TypeError('Invalid SQL identifier in migration ' + id);
       }
+      const bytes = utf8.encode(table);
+      if (bytes.length > 63) throw new TypeError('Invalid SQL identifier in migration ' + id);
+      names.set(table, bytes);
     }
     if (budget === null || budget === undefined) {
       throw new TypeError('Migration ' + id + ' declares no budget');
@@ -81,7 +96,7 @@ function snapshot(records: readonly MigrationRecord[]): MigrationRecord[] {
     ids.add(id);
     result.push(Object.freeze({
       id, owner, timestamp, checksum, budget,
-      tables: Object.freeze([...new Set(tables)].sort()),
+      tables: Object.freeze([...names].sort((a, b) => compareBytes(a[1], b[1])).map(([name]) => name)),
     }));
   }
   return result;

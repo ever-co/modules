@@ -95,6 +95,12 @@ fn shared_claims() -> TestResult {
         match case.expect.as_str() {
             "ok" => {
                 let ledger: MigrationLedger = derived?;
+                if case.name == "UTF-8 byte limit and order" {
+                    assert_eq!(
+                        records[0].tables(),
+                        case.owners.keys().cloned().collect::<Vec<_>>()
+                    );
+                }
                 for (table, owner) in &case.owners {
                     assert_eq!(
                         ledger.owner_of_table(table),

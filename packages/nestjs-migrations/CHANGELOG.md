@@ -1,11 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Each migration must declare its tables and a positive mutation budget. The ledger rejects ownership conflicts and changes to either field. Existing descriptors and stored records need both fields before upgrading.
+- Claims use the same 63-byte UTF-8 limit and canonical table order as the Rust ledger.
+
 ## 0.1.0
 
 Initial release. Deterministic migration plans, SQL identifiers and a locked release runner.
-+
-+- Every migration declares the tables it touches and the rows it may mutate: a descriptor is
-+  refused when it names no table (`Migration <id> claims no table`) or declares no budget
-+  (`Migration <id> declares no budget`), and a plan refuses one table claimed by two owners
-+  (`tableOwners`). The ledger comparison checks both, so a committed row whose claim or budget
-+  differs from the plan stops the release before anything is written.

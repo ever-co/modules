@@ -627,6 +627,30 @@
   ],
   "claims": [
     {
+      "case": "UTF-8 byte limit and order",
+      "expect": "ok",
+      "records": [
+        {
+          "id": "claim.unicode",
+          "owner": "stock",
+          "timestamp": 1,
+          "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "tables": [
+            "😀",
+            "\ue000",
+            "éééééééééééééééééééééééééééééééa",
+            "😀"
+          ],
+          "budget": 1
+        }
+      ],
+      "owners": {
+        "éééééééééééééééééééééééééééééééa": "stock",
+        "\ue000": "stock",
+        "😀": "stock"
+      }
+    },
+    {
       "case": "two owners one table",
       "expect": "TableConflict",
       "records": [
@@ -715,6 +739,19 @@
     }
   ],
   "claimFailures": [
+    {
+      "record": {
+        "id": "claim.too-wide",
+        "owner": "stock",
+        "timestamp": 1,
+        "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tables": [
+          "éééééééééééééééééééééééééééééééé"
+        ],
+        "budget": 1
+      },
+      "expect": "SQL identifier"
+    },
     {
       "record": {
         "id": "claim.empty",
