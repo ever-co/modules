@@ -3,7 +3,7 @@
 
 #![doc = include_str!("../README.md")]
 
-use ever_module_context::ExecutionContext;
+use ever_module_context::{ActorKind, ExecutionContext};
 use sea_orm::sea_query::{Alias, Condition, Expr, ExprTrait, Query};
 use sea_orm::{
     ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbBackend, DbErr, TransactionTrait,
@@ -22,6 +22,7 @@ pub enum Error {
     OutsideScope,
     NestedTransaction,
     Aborted,
+    Forbidden,
     Database(DbErr),
 }
 
@@ -35,6 +36,7 @@ impl fmt::Display for Error {
             Self::OutsideScope => "row outside the authenticated scope",
             Self::NestedTransaction => "pass the current unit to nested work",
             Self::Aborted => "transaction marked for rollback",
+            Self::Forbidden => "writing an installation row needs a service or system actor with scope:global:write",
             Self::Database(_) => "database operation failed",
         })
     }
@@ -56,11 +58,18 @@ impl From<DbErr> for Error {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Scope {
+    /// The weakest rung: a row that belongs to no tenant. Its `tenantId` and `organizationId` columns exist
+    /// and are nullable, and this binding states both absent. `scope:global:write` is needed to write one.
+    Global,
     Tenant,
     Organization,
 }
 
-/// Trusted declaration for a table with non-null text columns.
+/// The named host authorization for the `global` rung, spelled exactly as the TypeScript kit spells it
+/// (`@ever-co/nestjs-tenancy`, `GLOBAL_WRITE_PERMISSION`).
+pub const GLOBAL_WRITE_PERMISSION: &str = "scope:global:write";
+
+/// Trusted declaration for one table and the rung its rows sit at.
 #[derive(Clone)]
 pub struct Binding {
     owner: Arc<Mutex<()>>,
@@ -73,8 +82,29 @@ pub struct Binding {
 #[derive(Clone)]
 pub struct Outbox(Binding);
 
-pub type Row = BTreeMap<String, String>;
+/// A declared absence is a `None`, so a rung row can be read and compared without a sentinel value.
+pub type Row = BTreeMap<String, Option<String>>;
 pub type Fields<'a> = &'a [(&'a str, &'a str)];
+
+/// A rung below the binding's is written as NULL, never left to a column default. Only the `global` rung
+/// needs an authorization; a tenant or organization row carries the authenticated context's own scope.
+fn writable(scope: Scope, context: &ExecutionContext) -> Result<(), Error> {
+    if scope != Scope::Global {
+        return Ok(());
+    }
+    let privileged = matches!(
+        context.actor().kind(),
+        ActorKind::Service | ActorKind::System
+    ) && context
+        .permissions()
+        .iter()
+        .any(|key| key == GLOBAL_WRITE_PERMISSION);
+    if privileged {
+        Ok(())
+    } else {
+        Err(Error::Forbidden)
+    }
+}
 
 #[derive(Clone)]
 pub struct Host {
@@ -186,15 +216,33 @@ impl Unit<'_> {
         if !Arc::ptr_eq(self.gate, &binding.owner) {
             return Err(Error::WrongHost);
         }
-        let mut scope = Row::from([("tenantId".into(), self.context.tenant_id().into())]);
-        if binding.scope == Scope::Organization {
-            scope.insert(
-                "organizationId".into(),
-                self.context
-                    .require_organization()
-                    .map_err(|_| Error::MissingOrganization)?
-                    .into(),
-            );
+        let mut scope = Row::new();
+        match binding.scope {
+            Scope::Global => {
+                scope.insert("tenantId".to_owned(), None);
+                scope.insert("organizationId".to_owned(), None);
+            }
+            Scope::Tenant => {
+                scope.insert(
+                    "tenantId".to_owned(),
+                    Some(self.context.tenant_id().to_owned()),
+                );
+            }
+            Scope::Organization => {
+                scope.insert(
+                    "tenantId".to_owned(),
+                    Some(self.context.tenant_id().to_owned()),
+                );
+                scope.insert(
+                    "organizationId".to_owned(),
+                    Some(
+                        self.context
+                            .require_organization()
+                            .map_err(|_| Error::MissingOrganization)?
+                            .to_owned(),
+                    ),
+                );
+            }
         }
         Ok(scope)
     }
@@ -222,7 +270,12 @@ impl Unit<'_> {
             for name in &columns {
                 row.insert((*name).into(), record.try_get("", name)?);
             }
-            if scope.iter().any(|(key, value)| row.get(key) != Some(value)) {
+            // A declared absence is only satisfied by an actual NULL: a row that carries a tenant is a
+            // different rung, and returning it would be the leak the whole ladder exists to prevent.
+            if scope
+                .iter()
+                .any(|(key, value)| row.get(key).and_then(Option::as_ref) != value.as_ref())
+            {
                 return Err(Error::OutsideScope);
             }
             rows.push(row);
@@ -237,11 +290,14 @@ impl Unit<'_> {
         id: &str,
         values: Fields<'_>,
     ) -> Result<(), Error> {
+        writable(binding.scope, self.context)?;
         let mut row = self.start(binding)?;
         if id.is_empty() {
             return Err(Error::InvalidFields);
         }
-        row.insert("id".into(), id.into());
+        // The primary key is never a rung: `Row` holds `Option<String>` so a scope column can state absence,
+        // and only the scope columns may hold None.
+        row.insert("id".to_owned(), Some(id.to_owned()));
         row.extend(binding.values(values, false)?);
         let mut query = Query::insert();
         query
@@ -269,6 +325,7 @@ impl Unit<'_> {
         branches: &[Fields<'_>],
         values: Fields<'_>,
     ) -> Result<u64, Error> {
+        writable(binding.scope, self.context)?;
         let scope = self.start(binding)?;
         let mut query = Query::update();
         query
@@ -287,6 +344,7 @@ impl Unit<'_> {
         binding: &Binding,
         branches: &[Fields<'_>],
     ) -> Result<u64, Error> {
+        writable(binding.scope, self.context)?;
         let scope = self.start(binding)?;
         let mut query = Query::delete();
         query
@@ -307,7 +365,7 @@ impl Binding {
         for &(name, value) in input {
             let id = filter && name == "id" && !value.is_empty();
             if !(id || self.fields.contains(name))
-                || row.insert(name.into(), value.into()).is_some()
+                || row.insert(name.into(), Some(value.into())).is_some()
             {
                 return Err(Error::InvalidFields);
             }
@@ -331,11 +389,109 @@ impl Binding {
                 return Err(Error::InvalidFields);
             }
             let mut all = Condition::all();
+            // The scope part of the conjunction is `IS NULL` wherever the rung declares an absence; a field
+            // value is always a bound parameter, never interpolated.
             for (name, value) in scope.iter().chain(&fields) {
-                all = all.add(Expr::col(Alias::new(name)).eq(value.clone()));
+                all = match value {
+                    Some(text) => all.add(Expr::col(Alias::new(name)).eq(text.clone())),
+                    None => all.add(Expr::col(Alias::new(name)).is_null()),
+                };
             }
             any = any.add(all);
         }
         Ok(any)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ever_module_context::{ActorInput, ContextError, ContextInput};
+
+    fn binding(scope: Scope) -> Binding {
+        Binding {
+            owner: Arc::new(Mutex::new(())),
+            table: "catalog".to_owned(),
+            scope,
+            fields: ["body"].iter().map(|name| (*name).to_owned()).collect(),
+        }
+    }
+
+    fn select(scope: &Row, declared: &Binding) -> Result<String, Error> {
+        let mut query = Query::select();
+        query
+            .columns(["id", "tenantId", "organizationId", "body"])
+            .from(Alias::new(&declared.table))
+            .cond_where(declared.predicate(scope, &[&[]], false)?);
+        Ok(query.to_string(sea_orm::sea_query::SqliteQueryBuilder))
+    }
+
+    fn context(kind: &str, permissions: &[&str]) -> Result<ExecutionContext, ContextError> {
+        ExecutionContext::try_from(ContextInput {
+            actor: ActorInput {
+                id: "probe".to_owned(),
+                kind: kind.to_owned(),
+            },
+            tenant_id: "t0".to_owned(),
+            organization_id: None,
+            permissions: permissions.iter().map(|key| (*key).to_owned()).collect(),
+            locale: "en".to_owned(),
+            correlation_id: "probe".to_owned(),
+        })
+    }
+
+    #[test]
+    fn a_global_read_states_both_scope_columns_absent() -> Result<(), Error> {
+        let scope = Row::from([
+            ("tenantId".to_owned(), None),
+            ("organizationId".to_owned(), None),
+        ]);
+        let sql = select(&scope, &binding(Scope::Global))?;
+        assert!(sql.contains(r#""tenantId" IS NULL"#), "{sql}");
+        assert!(sql.contains(r#""organizationId" IS NULL"#), "{sql}");
+        assert!(!sql.contains(r#""tenantId" ="#), "{sql}");
+        Ok(())
+    }
+
+    #[test]
+    fn a_tenant_read_still_states_the_tenant_it_names() -> Result<(), Error> {
+        let scope = Row::from([("tenantId".to_owned(), Some("t0".to_owned()))]);
+        let sql = select(&scope, &binding(Scope::Tenant))?;
+        // The renderer inlines the value; what matters is that the rung is stated equal, never absent.
+        assert!(sql.contains(r#""tenantId" = 't0'"#), "{sql}");
+        assert!(!sql.contains("IS NULL"), "{sql}");
+        Ok(())
+    }
+
+    #[test]
+    fn only_a_privileged_actor_writes_an_installation_row() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let user = context("user", &[])?;
+        let service = context("service", &[])?;
+        let granted = context("service", &[GLOBAL_WRITE_PERMISSION])?;
+        assert!(matches!(
+            writable(Scope::Global, &user),
+            Err(Error::Forbidden)
+        ));
+        assert!(matches!(
+            writable(Scope::Global, &service),
+            Err(Error::Forbidden)
+        ));
+        assert!(matches!(writable(Scope::Global, &granted), Ok(())));
+        // The gate is the global rung's, not a tax on every write.
+        assert!(matches!(writable(Scope::Tenant, &user), Ok(())));
+        assert!(matches!(writable(Scope::Organization, &user), Ok(())));
+        Ok(())
+    }
+
+    #[test]
+    fn a_declared_absence_is_a_distinct_value_from_an_empty_string() -> Result<(), Error> {
+        let absent = Row::from([("tenantId".to_owned(), None)]);
+        let empty = Row::from([("tenantId".to_owned(), Some(String::new()))]);
+        let declared = binding(Scope::Tenant);
+        assert!(select(&absent, &declared)?.contains(r#""tenantId" IS NULL"#));
+        // An empty string is a value the caller wrote; a declared absence is a different predicate.
+        assert!(select(&empty, &declared)?.contains(r#""tenantId" = ''"#));
+        Ok(())
     }
 }
