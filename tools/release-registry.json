@@ -1,0 +1,331 @@
+{
+  "publications": [
+    {
+      "name": "@ever-co/concurrency",
+      "version": "0.1.0",
+      "integrity": "sha512-SQk30m8slXY5VAQuN2HLq1R9CngTPXbPKHtJ5Lt0iEw5m//w5VoWxPiBTXYiPlIPen73xAnPVIn54mZiiF6ytQ==",
+      "source": {
+        "repo": "primitives",
+        "commit": "a7e790f2272eaf3af1fcd2cff453fac5ec7c9816"
+      }
+    },
+    {
+      "name": "@ever-co/crypto-envelope",
+      "version": "0.1.0",
+      "integrity": "sha512-KWqheur4198zgQBXkP+hM+7xeqbPb0EiS6Tp4zSGsP7bldGE0PmvUqhAf48Mr1en+bJdHTMt4Kpq3ssVlOMfcQ==",
+      "source": {
+        "repo": "primitives",
+        "commit": "8945449713de7177f189ce9426fddd3f47b56fc5"
+      }
+    },
+    {
+      "name": "@ever-co/errors",
+      "version": "0.1.0",
+      "integrity": "sha512-XPWM+QCS+dYpvhdfFuzoLaXTq6B0rTcNoUocJ7Hn0XlUFe9VpsQ2TN/7t0RhHcv2NRI9XL7mWCEzTiXibJ49Jg==",
+      "source": {
+        "repo": "primitives",
+        "commit": "c5b3a28907f5c37d38e87891cbd3de799812cbc4"
+      }
+    },
+    {
+      "name": "@ever-co/formula",
+      "version": "0.1.0",
+      "integrity": "sha512-Uh3TkY8tlyn2TOHPi5wZJkCT/w5pdN5u96zj+Xxr5wanqyYbbkdV0wfO5JDg6TemsQ/DkH8S7KiQMrzb4W17qg==",
+      "source": {
+        "repo": "primitives",
+        "commit": "508dfbfa6ba80e49a53305d57ee16ddf32203cb1"
+      }
+    },
+    {
+      "name": "@ever-co/idempotency",
+      "version": "0.1.0",
+      "integrity": "sha512-v+BqgbT4I09FGF8oAFzZObH4uySX8wgzQSBpkYbvF7rCdGaJoUDborziQleBAOlt8gQRTlKQLCaq1dQDaJkBnA==",
+      "source": {
+        "repo": "primitives",
+        "commit": "fd94118e93fc252c3554d2f24798a3c2357df9b7"
+      }
+    },
+    {
+      "name": "@ever-co/ids",
+      "version": "0.1.0",
+      "integrity": "sha512-6pXavgbi6NlfnYoXL+QJQZPnN7CEr1c9u4FYssAsDqvX9MdMwmFDM/rgDrgvBwK0dGb+pqfSlsrM8fdQim5xQw==",
+      "source": {
+        "repo": "primitives",
+        "commit": "bb280e75354980538e27a4efc3adc360c10e71c2"
+      }
+    },
+    {
+      "name": "@ever-co/money",
+      "version": "0.1.0",
+      "integrity": "sha512-8toHJ4x+oVWi4exCneSdXNtIqUuQmdUJfC3cnygTnEYmIMQ1x19/DJd53Bhfpj5vgZt0Yk5UvQl1lgMYi48vFg==",
+      "source": {
+        "repo": "primitives",
+        "commit": "c5b3a28907f5c37d38e87891cbd3de799812cbc4"
+      }
+    },
+    {
+      "name": "@ever-co/money",
+      "version": "0.1.1",
+      "integrity": "sha512-ds8jSwpfinu1idWXU3z7/zhy+R3/ottTa6VgxSx66UNeiLqCjWv6zaewcUlAz9tzBv5LqBSfTfFbjyBj/UkdRQ==",
+      "source": {
+        "repo": "primitives",
+        "commit": "06109b37ebcfaedb9bef5bc408b1fac387b90cdd"
+      }
+    },
+    {
+      "name": "@ever-co/money",
+      "version": "0.1.2",
+      "integrity": "sha512-BahhNbnvXTAiq7XKVHPU/Lg7yjQHATxDnf+41qPPRjUHPVnMFCSiBz7lq+uO/3Lqu31TQoMHCALD95HhutzY7A==",
+      "source": {
+        "repo": "primitives",
+        "commit": "0d71e84f5bc9a4f861719c276ee6ac33fede4d0b"
+      }
+    },
+    {
+      "name": "@ever-co/money-nestjs",
+      "version": "0.1.0",
+      "integrity": "sha512-B+O7caB+536WFB8flUTeAh88hoTvVx5GDrxjm0ZK+EU6T3tRu7E4YmuvGbPeddzPmxP8k9zzXPDpeLuD9XkuOA==",
+      "source": {
+        "repo": "modules",
+        "commit": "ff6affc5c6b91256398423542dde115bc47191c8"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-access",
+      "version": "0.1.0",
+      "integrity": "sha512-pRrqDABUjJe0fSZysMFCTuxg5TvXpQi5rp0KlUFWyucXrjkPIfvwHKkc/kSktj/aeuY6/lYKBiHmeliyVgvTIA==",
+      "source": {
+        "repo": "modules",
+        "commit": "ce620df1a557085aae0fd8d00fb37309aa004b02"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-context",
+      "version": "0.1.0",
+      "integrity": "sha512-Hwj0S+sJu0nm1QWz6CngF1Et8YkD10ejS6uWZEasreduEXp3EC6HnAjM1kICtJEGFpZJ9xQuhvX/KmJOyPPcYQ==",
+      "source": {
+        "repo": "modules",
+        "commit": "ce620df1a557085aae0fd8d00fb37309aa004b02"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-events",
+      "version": "0.1.0",
+      "integrity": "sha512-p2JpDESS2DD1dIzxoS4n0wr7vxXAPkocMKrYHacTyd8gICy+lBMUMuW7XwBGws64nWpXMOi0plgfeVTLXkkUgg==",
+      "source": {
+        "repo": "modules",
+        "commit": "f430fca0b3527e4b25c88aab7a15c97ac3b6bc8b"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-http",
+      "version": "0.1.0",
+      "integrity": "sha512-yiUKF7v9winkRwitiYH2aDnSepjacATqIJTwXAMfsh7MQZi0ogQnMaLgQSR3jJdO88WH6ieiwcNHj20ms01RBA==",
+      "source": {
+        "repo": "modules",
+        "commit": "44893b2d56308d116209a2ba02f34f193edb50f8"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-migrations",
+      "version": "0.1.0",
+      "integrity": "sha512-HvUTMwOylpZgQS/EKEM+A/RpxxvjLk42X2+uLgq2eq1rCPSQfUbITmriCG3ENnkSZMPDsOUkBlwNHkgICd7Asw==",
+      "source": {
+        "repo": "modules",
+        "commit": "bee0087a6f4176455fcc764d64ec617b1527dbcd"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-mikro-orm",
+      "version": "0.1.0",
+      "integrity": "sha512-O9IvFD/uWxC+tDG4v1psG3c1ze59MnvRPMTzn1h7KoXBo6WZVsc3ugBvgWwnoNak6JkYEFACD6YA3+u+ReJWEw==",
+      "source": {
+        "repo": "modules",
+        "commit": "c5c7d28dc272abbe57dcae3816af0c6ea26c9ec0"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-module",
+      "version": "0.1.0",
+      "integrity": "sha512-I/bWKlfoJCkzwjq/k58y/N+2wO6VwpkWFrhKiRT38JbDngtTAURoRX0JdxVh6ATANf83IYIFFR9eGmLzsjqJPQ==",
+      "source": {
+        "repo": "modules",
+        "commit": "6e8deff5e52e2644d962b9b78d1e09f40578373f"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-orm",
+      "version": "0.1.0",
+      "integrity": "sha512-oAk7polHkqRB6/JX9a1TRGo5XLJv9TgYfkvG59uD7E3ezLFjWH5BBKenU0GTdZBsrwGxpHYWydycm5oQNEPf2w==",
+      "source": {
+        "repo": "modules",
+        "commit": "1d44340bfa696240f7fb765a9b64978023836ef3"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-orm",
+      "version": "0.1.1",
+      "integrity": "sha512-GNUYhDGUcLr0EPtgwP+IQT73NV//dOF2qZzjI/ysZlkf2rHB5tC3RMoHPsxT7lBAgemZg+dWlHHt8AMTG6ayTw==",
+      "source": {
+        "repo": "modules",
+        "commit": "46975c6f6685e41c918ca4d85ee41d0f8d84bcea"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-query",
+      "version": "0.1.0",
+      "integrity": "sha512-iO+krQJ1YewtaCFCxK7MABLv+cTKjg7V4mdY3SKfFpZqQut/nO3Z/rfrMB310cvdy6tXV560/YxZX2/SFh42nA==",
+      "source": {
+        "repo": "modules",
+        "commit": "64e7c01f6ea32a040c5855a7ec6ca0a60d512621"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-tenancy",
+      "version": "0.1.0",
+      "integrity": "sha512-Bd/NBEIeUx5vo2XEuqx23HBtzKqRdScUZ/20VnUQoMqeE48Zr3CZ3pobgg2GWI8agy9kM3JXGFmp/J8PlNRgxw==",
+      "source": {
+        "repo": "modules",
+        "commit": "844c504bd38863187204d975752d4763f20d27d0"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-testing",
+      "version": "0.1.0",
+      "integrity": "sha512-Eo0W44SiDn4uPN8s1eTPN6+BDhXPUi86wSc2Ag4JwpaEnKwT/U7N7wNsdwEu+AKzJz+J6S9bthGmDqsE98wQpQ==",
+      "source": {
+        "repo": "modules",
+        "commit": "ce620df1a557085aae0fd8d00fb37309aa004b02"
+      }
+    },
+    {
+      "name": "@ever-co/nestjs-typeorm",
+      "version": "0.1.0",
+      "integrity": "sha512-mm4L7cej/zR8i/i1aZ2JFzNON8Z9nUTqjY4CsO4Ok1jV1inUwMGQFgq3l0fOAB7Cwpmm3Jb6iV3Bfa95Hz4PwA==",
+      "source": {
+        "repo": "modules",
+        "commit": "ba261a43164c5021beb8bf889f74d6348167c75b"
+      }
+    },
+    {
+      "name": "@ever-co/otp",
+      "version": "0.1.0",
+      "integrity": "sha512-dhoR07Fzp3swA92Ve4Bwyjm5jKZ6MJzZDFVhPy4L6YkqT+76HiUYFHkpgkrVJaHfsGFEYtbGjZQebSY0m3zAxQ==",
+      "source": {
+        "repo": "primitives",
+        "commit": "ef777a3f6c3f2c031b74c044f4c52f64e1f3a276"
+      }
+    },
+    {
+      "name": "@ever-co/outbound-guard",
+      "version": "0.1.0",
+      "integrity": "sha512-iEUTobjScK1Xa2YWDIbRt8mTwdw8jFCYoSgDYMoHvZHBvb8htL0ciaOnkBFmYn99+BJyULg6e6uILlyu4Y4qTA==",
+      "source": {
+        "repo": "primitives",
+        "commit": "47e82c3e3e98383dd2392d0caf61098a8870b96e"
+      }
+    },
+    {
+      "name": "@ever-co/pagination",
+      "version": "0.1.0",
+      "integrity": "sha512-G3VZ9SluuFAJAuLE2G7H2B6XzUvxzHYxymyATAyNim4v7swZ52s98NpDNRXcxIF3O466ry13rUSJMn8Vn3W51Q==",
+      "source": {
+        "repo": "primitives",
+        "commit": "bea049d6d51b4536892bf38a74ca67cffbdc4af8"
+      }
+    },
+    {
+      "name": "@ever-co/quantity",
+      "version": "0.1.0",
+      "integrity": "sha512-5TEwndGAi/FRx/5DwLRFkYh+CIxqTKZmGiJ9nv3CCIP/ao69Nh0zS5lBRE50lq8lA/3KfDMALN0Dv6E1LvKUng==",
+      "source": {
+        "repo": "primitives",
+        "commit": "f801403a1fa352a5e9e4ccf458bbe5128fac9728"
+      }
+    },
+    {
+      "name": "@ever-co/quantity",
+      "version": "0.1.1",
+      "integrity": "sha512-AINvvJ5AVvHUC8Zj1pQK/SazBhfhxDkxX6FVC8y0XjnGI7qXQg10XmFOpUYSW2KI3RzwPqyOhTS5qDFHyA9SNw==",
+      "source": {
+        "repo": "primitives",
+        "commit": "9bb5172aa480fde4478275f2d83a8f772c1af3a6"
+      }
+    },
+    {
+      "name": "@ever-co/query",
+      "version": "0.1.0",
+      "integrity": "sha512-8Nc/GIvfu82OxTIOaY52QlHYsOIFQH7AsZS0bH6PxNqgP+zmX/kFy25ujkSgEJOGG9QMX93SQ6YIIHXFwn4CjQ==",
+      "source": {
+        "repo": "primitives",
+        "commit": "3c1df9f3ec7196bdbaa77aaf134e0c45e484503d"
+      }
+    },
+    {
+      "name": "@ever-co/recurrence",
+      "version": "0.1.0",
+      "integrity": "sha512-iS/TBwqpJKg7pww88Ce/nqnkZhi5Ah5zisbXYU/4GiW8NzYNHsJETt8wS4hlya3CkSKz00nM8krTb/hw4sTsTw==",
+      "source": {
+        "repo": "primitives",
+        "commit": "9d167540e242272eac1462ab29842882f36a8769"
+      }
+    },
+    {
+      "name": "@ever-co/redaction",
+      "version": "0.1.0",
+      "integrity": "sha512-w1fl4S0/yIQzCsOSq0di7hrtc7YGE55Zvfh7l4nFNEf4bEYx3iL3LdNnxL9UklSMAWMB1ugEnk4lNBpx58fftg==",
+      "source": {
+        "repo": "primitives",
+        "commit": "bb0d52a27e028beb2e8585533f12356c75aef950"
+      }
+    },
+    {
+      "name": "@ever-co/regex-safety",
+      "version": "0.1.0",
+      "integrity": "sha512-6bCJMB+/aFUd1H3i9VyoFngPYi2gQgdvH3mmyi2ryt+530ij7DeETsl3g5f1jWzbJSIORCdd1A5UIFxN/s/A9g==",
+      "source": {
+        "repo": "primitives",
+        "commit": "24bbfa02e8c4eabbc182879228af9c9c8fd4dec8"
+      }
+    },
+    {
+      "name": "@ever-co/rules",
+      "version": "0.1.0",
+      "integrity": "sha512-yUUZR040oDrgBiOAWFzDh02lnDax3NZMDzN+o+4+MwzQay0KZiIkgvcAaZyutOsAdltNosPzRtIUPLKmZ+sAog==",
+      "source": {
+        "repo": "primitives",
+        "commit": "57968ea3d3fcda586eaf8011fa9fd1d7b996f98f"
+      }
+    },
+    {
+      "name": "@ever-co/schedule",
+      "version": "0.1.0",
+      "integrity": "sha512-RNW+LFgaRsMp1LW2EZCum8fzKx6UaZGujVr0FSuRhHPI0e8wFywo83/FZBKTHrsEC7m6eeAcZ2iYMXJctUX1aw==",
+      "source": {
+        "repo": "primitives",
+        "commit": "0848c41ca1ba13fef4b2b2aae9b71b508550ac57"
+      }
+    },
+    {
+      "name": "@ever-co/slug",
+      "version": "0.1.0",
+      "integrity": "sha512-6dbZm+JS7PKF8BDwRRzd7doAzoOe6J/L4xjWj8zue2rchkaJLrWCCf9GeapKbMD+y5b9+NNNpaXAShK06ZNgYQ==",
+      "source": {
+        "repo": "primitives",
+        "commit": "a3a8ca6bd71a35ccb72fa7baede04f76de95442e"
+      }
+    },
+    {
+      "name": "@ever-co/webhook-signature",
+      "version": "0.1.0",
+      "integrity": "sha512-2MMJhPqyRWH+6LgVAbA++t24tOcrW75ZPRiBEl5OZU7w28jyy4eFfqs893VsfPaDsvPvTKLGLSk0uRfyzqqm0w==",
+      "source": {
+        "repo": "primitives",
+        "commit": "992e03184f66e2eb8e397a479377e0a73f3e90ee"
+      }
+    }
+  ],
+  "excluded": [
+    "@ever-co/money@0.1.0"
+  ]
+}
