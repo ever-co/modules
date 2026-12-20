@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+A mapping may declare the rungs its rows sit at (`scope.rungs`), a scope column may be null only for a rung below the level it identifies, a `SET NULL` action may no longer null a scope column, a unique index over a nullable scope column is refused as a reference target, and `scopeSpec()` reports the declaration as one value. Document columns take the names the host already uses: `jsonb`, `json`, `simple-json`.
+
 ## 0.1.1
 
 Add a driver-independent entity mapping with ordered keys, typed defaults and explicit scope. Existing repository registrations remain unchanged.

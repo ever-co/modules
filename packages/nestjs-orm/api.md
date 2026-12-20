@@ -18,6 +18,8 @@ export type StorageColumn = Field & ({
 } | {
   readonly type: 'integer' | 'text';
 } | {
+  readonly type: 'jsonb' | 'json' | 'simple-json';
+} | {
   readonly type: 'boolean';
   readonly default?: boolean;
 } | {
@@ -33,11 +35,15 @@ export type StorageScope = {
 } | {
   readonly level: 'tenant';
   readonly tenant: string;
+  readonly rungs?: readonly StorageRung[];
 } | {
   readonly level: 'organization';
   readonly tenant: string;
   readonly organization: string;
+  readonly rungs?: readonly StorageRung[];
 };
+/** The rungs a table's rows may sit at, weakest first: `global < tenant < organization`. */
+export type StorageRung = 'global' | 'tenant' | 'organization';
 export interface StorageIndex {
   readonly name: string;
   readonly columns: readonly string[];
@@ -60,6 +66,15 @@ export interface EntityMapping {
   readonly indexes: readonly StorageIndex[];
   readonly references: readonly StorageReference[];
 }
+/** The declared rungs and scope columns as one value, for the binding a driver is about to create. */
+export declare function scopeSpec(scope: StorageScope): {
+  readonly level: StorageRung;
+  readonly rungs: readonly StorageRung[];
+  readonly columns: {
+    readonly tenant?: string;
+    readonly organization?: string;
+  };
+};
 /** Snapshot a host declaration without importing a driver, evaluating SQL or creating a table. */
 export declare function defineEntityMapping(input: EntityMapping): EntityMapping;
 /** Resolve physical references across the selected modules before any ORM creates metadata. */
@@ -149,6 +164,8 @@ export type StorageColumn = Field & ({
 } | {
   readonly type: 'integer' | 'text';
 } | {
+  readonly type: 'jsonb' | 'json' | 'simple-json';
+} | {
   readonly type: 'boolean';
   readonly default?: boolean;
 } | {
@@ -164,11 +181,15 @@ export type StorageScope = {
 } | {
   readonly level: 'tenant';
   readonly tenant: string;
+  readonly rungs?: readonly StorageRung[];
 } | {
   readonly level: 'organization';
   readonly tenant: string;
   readonly organization: string;
+  readonly rungs?: readonly StorageRung[];
 };
+/** The rungs a table's rows may sit at, weakest first: `global < tenant < organization`. */
+export type StorageRung = 'global' | 'tenant' | 'organization';
 export interface StorageIndex {
   readonly name: string;
   readonly columns: readonly string[];
@@ -191,6 +212,15 @@ export interface EntityMapping {
   readonly indexes: readonly StorageIndex[];
   readonly references: readonly StorageReference[];
 }
+/** The declared rungs and scope columns as one value, for the binding a driver is about to create. */
+export declare function scopeSpec(scope: StorageScope): {
+  readonly level: StorageRung;
+  readonly rungs: readonly StorageRung[];
+  readonly columns: {
+    readonly tenant?: string;
+    readonly organization?: string;
+  };
+};
 /** Snapshot a host declaration without importing a driver, evaluating SQL or creating a table. */
 export declare function defineEntityMapping(input: EntityMapping): EntityMapping;
 /** Resolve physical references across the selected modules before any ORM creates metadata. */

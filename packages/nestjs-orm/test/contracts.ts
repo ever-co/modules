@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
 
-import { typeOrmDriver, mikroOrmDriver, createOrmHost, defineEntityMapping, defineEntityCatalog } from '../src/index';
+import {
+  typeOrmDriver, mikroOrmDriver, createOrmHost, defineEntityCatalog, defineEntityMapping, scopeSpec,
+} from '../src/index';
 
 interface Manager { saveRow(id: string): Promise<void> }
 type Job<T> = (manager: Manager) => Promise<T>;
@@ -54,3 +56,18 @@ price.primary.reverse();
 defineEntityMapping({ ...price, columns: [{ name: 'x', type: 'decimal', nullable: false, precision: 10 }] });
 // @ts-expect-error organization scope always names both fields
 defineEntityMapping({ ...price, scope: { level: 'organization', tenant: 'tenantId' } });
+
+// The rung declaration a mapping makes reaches the host as one value.
+const install = defineEntityMapping({
+  table: 'install', scope: { level: 'tenant', tenant: 'tenantId', rungs: ['global', 'tenant'] },
+  columns: [
+    { name: 'tenantId', type: 'varchar', nullable: true },
+    { name: 'id', type: 'varchar', nullable: false },
+    { name: 'body', type: 'jsonb', nullable: true },
+  ],
+  primary: ['id'], indexes: [], references: [],
+});
+const rungSpec = scopeSpec(install.scope);
+void rungSpec;
+// @ts-expect-error a rung is a level of the ladder, not a free string
+defineEntityMapping({ ...install, scope: { level: 'tenant', tenant: 'tenantId', rungs: ['planet'] } });
