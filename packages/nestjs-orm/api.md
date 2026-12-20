@@ -38,11 +38,28 @@ export type StorageScope = {
   readonly tenant: string;
   readonly organization: string;
 };
+/** One test on a column this mapping declares. A covering predicate is a conjunction of these tests: the index covers exactly the rows meeting every one of them. */
+export type IndexTest = {
+  readonly column: string;
+  readonly op: 'is-null' | 'is-not-null';
+} | {
+  readonly column: string;
+  readonly op: 'eq' | 'not-eq';
+  readonly value: string | number | boolean;
+} | {
+  readonly column: string;
+  readonly op: 'in' | 'not-in';
+  readonly values: readonly (string | number | boolean)[];
+};
 export interface StorageIndex {
   readonly name: string;
   readonly columns: readonly string[];
   readonly unique: boolean;
+  /** Absent: the index covers every row. Present: a non-empty conjunction, and the index is partial. */
+  readonly where?: readonly IndexTest[];
 }
+/** The dialect an index declaration is rendered for. Same names the transaction drivers report. */
+export type IndexDialect = 'postgres' | 'mysql' | 'sqlite';
 export type ReferenceAction = 'NO ACTION' | 'RESTRICT' | 'CASCADE' | 'SET NULL';
 export interface StorageReference {
   readonly name: string;
@@ -62,6 +79,12 @@ export interface EntityMapping {
 }
 /** Snapshot a host declaration without importing a driver, evaluating SQL or creating a table. */
 export declare function defineEntityMapping(input: EntityMapping): EntityMapping;
+/**
+ * The statement a migration must run for one declared index in one dialect, so a comparison can match the
+ * declaration against the schema. The kit runs nothing and creates nothing: rendering is the text to compare,
+ * and an index whose predicate the dialect cannot build is reported there, never rendered as the plain index.
+ */
+export declare function indexDdl(mapping: EntityMapping, index: StorageIndex, dialect: IndexDialect): string;
 /** Resolve physical references across the selected modules before any ORM creates metadata. */
 export declare function defineEntityCatalog(inputs: readonly EntityMapping[]): readonly EntityMapping[];
 export interface TransactionDriver<Manager> {
@@ -169,11 +192,28 @@ export type StorageScope = {
   readonly tenant: string;
   readonly organization: string;
 };
+/** One test on a column this mapping declares. A covering predicate is a conjunction of these tests: the index covers exactly the rows meeting every one of them. */
+export type IndexTest = {
+  readonly column: string;
+  readonly op: 'is-null' | 'is-not-null';
+} | {
+  readonly column: string;
+  readonly op: 'eq' | 'not-eq';
+  readonly value: string | number | boolean;
+} | {
+  readonly column: string;
+  readonly op: 'in' | 'not-in';
+  readonly values: readonly (string | number | boolean)[];
+};
 export interface StorageIndex {
   readonly name: string;
   readonly columns: readonly string[];
   readonly unique: boolean;
+  /** Absent: the index covers every row. Present: a non-empty conjunction, and the index is partial. */
+  readonly where?: readonly IndexTest[];
 }
+/** The dialect an index declaration is rendered for. Same names the transaction drivers report. */
+export type IndexDialect = 'postgres' | 'mysql' | 'sqlite';
 export type ReferenceAction = 'NO ACTION' | 'RESTRICT' | 'CASCADE' | 'SET NULL';
 export interface StorageReference {
   readonly name: string;
@@ -193,6 +233,12 @@ export interface EntityMapping {
 }
 /** Snapshot a host declaration without importing a driver, evaluating SQL or creating a table. */
 export declare function defineEntityMapping(input: EntityMapping): EntityMapping;
+/**
+ * The statement a migration must run for one declared index in one dialect, so a comparison can match the
+ * declaration against the schema. The kit runs nothing and creates nothing: rendering is the text to compare,
+ * and an index whose predicate the dialect cannot build is reported there, never rendered as the plain index.
+ */
+export declare function indexDdl(mapping: EntityMapping, index: StorageIndex, dialect: IndexDialect): string;
 /** Resolve physical references across the selected modules before any ORM creates metadata. */
 export declare function defineEntityCatalog(inputs: readonly EntityMapping[]): readonly EntityMapping[];
 export interface TransactionDriver<Manager> {

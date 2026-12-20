@@ -20,11 +20,22 @@ export type StorageScope =
   | { readonly level: 'tenant'; readonly tenant: string }
   | { readonly level: 'organization'; readonly tenant: string; readonly organization: string };
 
+/** One test on a column this mapping declares. A covering predicate is a conjunction of these tests: the index covers exactly the rows meeting every one of them. */
+export type IndexTest =
+  | { readonly column: string; readonly op: 'is-null' | 'is-not-null' }
+  | { readonly column: string; readonly op: 'eq' | 'not-eq'; readonly value: string | number | boolean }
+  | { readonly column: string; readonly op: 'in' | 'not-in'; readonly values: readonly (string | number | boolean)[] };
+
 export interface StorageIndex {
   readonly name: string;
   readonly columns: readonly string[];
   readonly unique: boolean;
+  /** Absent: the index covers every row. Present: a non-empty conjunction, and the index is partial. */
+  readonly where?: readonly IndexTest[];
 }
+
+/** The dialect an index declaration is rendered for. Same names the transaction drivers report. */
+export type IndexDialect = 'postgres' | 'mysql' | 'sqlite';
 
 export type ReferenceAction = 'NO ACTION' | 'RESTRICT' | 'CASCADE' | 'SET NULL';
 
@@ -151,12 +162,57 @@ export function defineEntityMapping(input: EntityMapping): EntityMapping {
     default: throw new TypeError('Invalid storage scope');
   }
 
+  // A literal in a covering predicate is one value of the column's declared storage type; the host writes
+  // boolean, integer and short status-string literals and never a decimal or a timestamp comparison.
+  const literal = (value: unknown, field: StorageColumn): string | number | boolean => {
+    check(field.type === 'varchar' || field.type === 'text' || field.type === 'integer' ||
+      field.type === 'boolean', 'index predicate value');
+    if (field.type === 'integer') {
+      check(typeof value === 'number' && Number.isSafeInteger(value), 'index predicate value');
+      return value;
+    }
+    if (field.type === 'boolean') {
+      check(typeof value === 'boolean', 'index predicate value');
+      return value;
+    }
+    check(typeof value === 'string', 'index predicate value');
+    return value;
+  };
+  const covering = (index: StorageIndex): readonly IndexTest[] | undefined => {
+    if (index.where === undefined) return undefined;
+    check(Array.isArray(index.where), 'index predicate');            // never SQL text, never an object, never a string
+    check(index.where.length > 0, 'empty index predicate');          // "covers every row" is written by omitting where
+    const ops: IndexTest['op'][] = ['is-null', 'is-not-null', 'eq', 'not-eq', 'in', 'not-in'];
+    return list(index.where, test => {
+      record(test, ['column', 'op'], ['value', 'values']);
+      check(ops.includes(test.op), 'index predicate op');            // no OR, no NOT(...), no LIKE, no BETWEEN, no cast
+      const column = name(test.column);                              // an expression column is never a declared one
+      check(fields.has(column), 'unknown column');
+      const field = fields.get(column)!;
+      const hasValue = Object.hasOwn(test, 'value');
+      const hasValues = Object.hasOwn(test, 'values');
+      if (test.op === 'is-null' || test.op === 'is-not-null') {
+        check(!hasValue && !hasValues, 'index predicate value');
+        return Object.freeze({ column, op: test.op });
+      }
+      if (test.op === 'eq' || test.op === 'not-eq') {
+        check(hasValue && !hasValues, 'index predicate value');
+        return Object.freeze({ column, op: test.op, value: literal(test.value, field) });
+      }
+      check(hasValues && !hasValue, 'index predicate value');
+      check(Array.isArray(test.values) && test.values.length > 0, 'index predicate values');
+      return Object.freeze({ column, op: test.op, values: list(test.values, value => literal(value, field), true) });
+    }, true);
+  };
+
   const constraints = new Set<string>();
   const indexes = list(input.indexes, index => {
-    record(index, ['name', 'columns', 'unique']);
+    record(index, ['name', 'columns', 'unique'], ['where']);
     name(index.name, constraints);
     check(typeof index.unique === 'boolean', 'index uniqueness');
-    return Object.freeze({ ...index, columns: keys(index.columns) });
+    const columns = keys(index.columns);
+    const where = covering(index);
+    return Object.freeze(where === undefined ? { ...index, columns } : { ...index, columns, where });
   });
   const actions: ReferenceAction[] = ['NO ACTION', 'RESTRICT', 'CASCADE', 'SET NULL'];
   const references = list(input.references, ref => {
@@ -173,6 +229,60 @@ export function defineEntityMapping(input: EntityMapping): EntityMapping {
     return Object.freeze({ ...ref, columns: local, targetColumns: remote });
   });
   return Object.freeze({ table, scope: Object.freeze({ ...scope }), columns, primary, indexes, references });
+}
+
+function refuse(what: string): never {
+  throw new TypeError('Unsupported index ' + what);
+}
+
+function quoted(value: string): string {
+  return '"' + name(value) + '"';
+}
+
+function literalSql(value: unknown): string {
+  if (typeof value === 'string') return "'" + value.replaceAll("'", "''") + "'";
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) refuse('predicate value ' + String(value));
+    return String(value);
+  }
+  if (typeof value !== 'boolean') refuse('predicate value ' + String(value));
+  return value ? 'true' : 'false';
+}
+
+function testSql(test: IndexTest): string {
+  if (test === null || typeof test !== 'object') refuse('predicate test');
+  const column = quoted(test.column);
+  switch (test.op) {
+    case 'is-null': return column + ' IS NULL';
+    case 'is-not-null': return column + ' IS NOT NULL';
+    case 'eq': return column + ' = ' + literalSql(test.value);
+    case 'not-eq': return column + ' <> ' + literalSql(test.value);
+    case 'in':
+    case 'not-in': {
+      if (!Array.isArray(test.values) || test.values.length === 0) refuse('predicate values of ' + test.column);
+      return column + (test.op === 'in' ? ' IN (' : ' NOT IN (') + list(test.values, literalSql, true).join(', ') + ')';
+    }
+    default: refuse('predicate op');
+  }
+}
+
+/**
+ * The statement a migration must run for one declared index in one dialect, so a comparison can match the
+ * declaration against the schema. The kit runs nothing and creates nothing: rendering is the text to compare,
+ * and an index whose predicate the dialect cannot build is reported there, never rendered as the plain index.
+ */
+export function indexDdl(mapping: EntityMapping, index: StorageIndex, dialect: IndexDialect): string {
+  if (dialect !== 'postgres' && dialect !== 'mysql' && dialect !== 'sqlite') refuse('dialect ' + String(dialect));
+  if (typeof index.unique !== 'boolean') refuse('uniqueness of ' + index.name);
+  const where = index.where;
+  if (where !== undefined && (!Array.isArray(where) || where.length === 0)) refuse('predicate of ' + index.name);
+  // MySQL has no partial index: the host's MySQL sections declare 187 unique constraints and 0 carry a predicate.
+  if (where !== undefined && dialect === 'mysql') {
+    refuse('dialect mysql: ' + index.name + ' is partial and no partial index is buildable in that dialect');
+  }
+  return 'CREATE ' + (index.unique ? 'UNIQUE ' : '') + 'INDEX ' + quoted(index.name) + ' ON ' + quoted(mapping.table) +
+    ' (' + list(index.columns, quoted, true).join(', ') + ')' +
+    (where === undefined ? '' : ' WHERE ' + list(where, testSql, true).join(' AND '));
 }
 
 function sameOrder(left: readonly string[], right: readonly string[]): boolean {
@@ -203,8 +313,12 @@ export function defineEntityCatalog(inputs: readonly EntityMapping[]): readonly 
     for (const ref of table.references) {
       const target = targets.get(ref.target);
       check(target !== undefined, 'missing reference target ' + ref.target);
+      // A partial index covers only some rows, so it states no uniqueness rule for the rest and cannot back a
+      // foreign key in any dialect: PostgreSQL and SQLite both refuse the schema (measured: SQLite answers
+      // `foreign key mismatch`). Only a covering index — the primary key or an unpredicated unique index — may.
       check(sameOrder(target.primary, ref.targetColumns) ||
-        target.indexes.some(index => index.unique && sameOrder(index.columns, ref.targetColumns)),
+        target.indexes.some(index => index.unique && index.where === undefined &&
+          sameOrder(index.columns, ref.targetColumns)),
         'non-unique reference target ' + ref.name);
       for (const [index, key] of ref.columns.entries()) {
         const local = table.columns.find(c => c.name === key)!;

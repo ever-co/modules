@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
 
-import { typeOrmDriver, mikroOrmDriver, createOrmHost, defineEntityMapping, defineEntityCatalog } from '../src/index';
+import {
+  typeOrmDriver, mikroOrmDriver, createOrmHost, defineEntityMapping, defineEntityCatalog, indexDdl,
+} from '../src/index';
 
 interface Manager { saveRow(id: string): Promise<void> }
 type Job<T> = (manager: Manager) => Promise<T>;
@@ -48,8 +50,32 @@ const price = defineEntityMapping({
   primary: ['tenantId', 'id'], indexes: [], references: [],
 });
 defineEntityCatalog([price]);
-// @ts-expect-error a registered key order is read-only
-price.primary.reverse();
+const delivery = defineEntityMapping({
+  table: 'delivery', scope: { level: 'global' },
+  columns: [
+    { name: 'id', type: 'varchar', nullable: false },
+    { name: 'status', type: 'varchar', nullable: false },
+    { name: 'deletedAt', type: 'datetime', nullable: true },
+  ],
+  primary: ['id'],
+  indexes: [{
+    name: 'uq_delivery_live', columns: ['status'], unique: true,
+    where: [{ column: 'status', op: 'not-in', values: ['CANCELED'] }, { column: 'deletedAt', op: 'is-null' }],
+  }],
+  references: [],
+});
+const live = delivery.indexes[0]!;
+indexDdl(delivery, live, 'sqlite');
+// @ts-expect-error an index predicate is a conjunction of tests, never SQL text
+defineEntityMapping({ ...delivery, indexes: [{ ...live, where: 'deletedAt IS NULL' }] });
+// @ts-expect-error OR is not in the predicate vocabulary
+defineEntityMapping({ ...delivery, indexes: [{ ...live, where: [{ column: 'status', op: 'or' }] }] });
+// @ts-expect-error a null test carries no value
+defineEntityMapping({ ...delivery, indexes: [{ ...live, where: [{ column: 'deletedAt', op: 'is-null', value: 1 }] }] });
+// @ts-expect-error an index is rendered for a dialect the kit names, not one it guesses
+indexDdl(delivery, live, 'oracle');
+// @ts-expect-error a registered index and its covering predicate are read-only
+delivery.indexes[0]!.where!.push({ column: 'deletedAt', op: 'is-null' });
 // @ts-expect-error decimal columns must specify their scale
 defineEntityMapping({ ...price, columns: [{ name: 'x', type: 'decimal', nullable: false, precision: 10 }] });
 // @ts-expect-error organization scope always names both fields
