@@ -84,6 +84,46 @@ test.each([{ file: '../first-1.2.3.tgz' }, { file: 'C:\\first-1.2.3.tgz' },
     expect(() => stageArtifacts(source, target, [entries[0], entries[0]])).toThrow(/manifest/);
   });
 
+async function fetchWith(entries, respond, token = 'reader-token', registry = 'https://registry.example') {
+  const { fetchReleases } = await import('./release-inputs.mjs');
+  return fetchReleases(registry, token, entries, respond);
+}
+
+test('fetch mode requests the manifest paths exactly and returns verified bytes', async () => {
+  const { entries, bytes } = fixture();
+  const seen = [];
+  const archives = await fetchWith(entries, (url, options) => {
+    seen.push({ url, authorization: options.headers.authorization, redirect: options.redirect });
+    return new Response(bytes);
+  });
+  expect(seen).toEqual([
+    { url: 'https://registry.example/@ever-co%2ffirst/-/first-1.2.3.tgz',
+      authorization: 'Bearer reader-token', redirect: 'error' },
+    { url: 'https://registry.example/@ever-co%2fsecond/-/second-1.2.3.tgz',
+      authorization: 'Bearer reader-token', redirect: 'error' },
+  ]);
+  expect([...archives.entries()]).toEqual([['first-1.2.3.tgz', bytes], ['second-1.2.3.tgz', bytes]]);
+});
+
+test('fetch mode refuses a tampered archive, an error answer and a missing token', async () => {
+  const { entries } = fixture();
+  await expect(fetchWith(entries, () => new Response('tampered'))).rejects.toThrow(/integrity/);
+  await expect(fetchWith(entries, () => new Response(null, { status: 404 })))
+    .rejects.toThrow(/answered 404/);
+  await expect(fetchWith(entries, () => new Response(new Uint8Array(4 * 1024 * 1024 + 1))))
+    .rejects.toThrow(/size/);
+  await expect(fetchWith(entries, () => new Response('x'), '')).rejects.toThrow(/EVER_NPM_TOKEN/);
+});
+
+test('fetch mode refuses malformed manifests and registry URLs that are not origins', async () => {
+  const { entries } = fixture();
+  await expect(fetchWith([{ ...entries[0], file: '../evil.tgz' }], () => new Response('x')))
+    .rejects.toThrow(/manifest/);
+  await expect(fetchWith([], () => new Response('x'))).rejects.toThrow(/Empty/);
+  await expect(fetchWith(entries, () => new Response('x'), 'reader-token', 'http://evil.example/prefix/'))
+    .rejects.toThrow(/origin/);
+});
+
 const pkg = (name, version, tag = 'module') => ({
   name: '@ever-co/example', nx: { tags: ['layer:' + tag] }, dependencies: { [name]: version },
 });

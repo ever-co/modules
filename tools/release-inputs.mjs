@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,6 +34,50 @@ export const releases = Object.freeze([
 ].map(Object.freeze));
 
 const maxBytes = 4 * 1024 * 1024;
+const tokenVariable = 'EVER_NPM_TOKEN';
+
+/** Every archive name must follow from its package name and exact version; nothing else may reach the disk. */
+function manifestEntries(approved) {
+  const seen = new Set();
+  return approved.map(entry => {
+    const { name, version, file } = entry;
+    if (!/^@ever-co\/[a-z][a-z0-9-]*$/.test(name) || !/^\d+\.\d+\.\d+$/.test(version) ||
+        file !== name.slice('@ever-co/'.length) + '-' + version + '.tgz' || seen.has(name)) {
+      throw new Error('Invalid release manifest');
+    }
+    seen.add(name);
+    return entry;
+  });
+}
+
+/**
+ * Download each approved archive straight from a private registry. Request paths come only from the
+ * manifest, every response digest is checked before anything is returned, and nothing is written here.
+ */
+export async function fetchReleases(registry, token, approved = releases, fetchImpl = fetch) {
+  const entries = manifestEntries(approved);
+  if (!entries.length) throw new Error('Empty release manifest');
+  if (!token) throw new Error('Registry mode needs ' + tokenVariable);
+  const base = String(registry).replace(/\/+$/, '');
+  if (!/^https?:\/\/[^/]+$/.test(base)) throw new Error('Registry URL must be an http(s) origin');
+  const archives = new Map();
+  for (const { name, version, file, integrity } of entries) {
+    const url = base + '/' + name.replace('/', '%2f') + '/-/' + file;
+    const response = await fetchImpl(url, {
+      redirect: 'error', signal: AbortSignal.timeout(30000),
+      headers: { authorization: 'Bearer ' + token, accept: 'application/octet-stream' },
+    });
+    if (!response.ok) throw new Error('Registry answered ' + response.status + ' for ' + name + '@' + version);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!bytes.length || bytes.length > maxBytes) {
+      throw new Error('Unexpected registry response size for ' + name);
+    }
+    const digest = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+    if (digest !== integrity) throw new Error('Unexpected registry integrity for ' + name + '@' + version);
+    archives.set(file, bytes);
+  }
+  return archives;
+}
 
 function isDirectory(path) {
   const stat = lstatSync(path, { throwIfNoEntry: false });
@@ -54,16 +99,7 @@ function verifiedBytes(path, entry) {
 /** Stage verified inputs outside the package directories. Never overwrite an existing archive. */
 export function stageArtifacts(source, target, approved = releases) {
   if (!isDirectory(source)) throw new Error('Release input directory not found');
-  const seen = new Set();
-  const inputs = approved.map(entry => {
-    const { name, version, file } = entry;
-    if (!/^@ever-co\/[a-z][a-z0-9-]*$/.test(name) || !/^\d+\.\d+\.\d+$/.test(version) ||
-        file !== name.slice('@ever-co/'.length) + '-' + version + '.tgz' || seen.has(name)) {
-      throw new Error('Invalid release manifest');
-    }
-    seen.add(name);
-    return verifiedBytes(join(source, file), entry);
-  });
+  const inputs = manifestEntries(approved).map(entry => verifiedBytes(join(source, entry.file), entry));
   if (!inputs.length) throw new Error('Empty release manifest');
   if (!isDirectory(target)) mkdirSync(target);
   const missing = approved.map(entry => {
@@ -78,8 +114,30 @@ export function stageArtifacts(source, target, approved = releases) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const source = process.argv[2] ?? process.env.RELEASE_INPUTS ?? '/opt/release-inputs';
   const target = fileURLToPath(new URL('../.artifacts/', import.meta.url));
-  stageArtifacts(resolve(source), resolve(target));
+  const flag = process.argv.indexOf('--registry');
+  if (flag !== -1) {
+    const registry = process.argv[flag + 1];
+    if (!registry || registry.startsWith('--')) {
+      console.error('release inputs: --registry needs <url> and ' + tokenVariable + '; a reader credential only');
+      process.exit(2);
+    }
+    try {
+      const staging = mkdtempSync(join(tmpdir(), 'release-inputs-'));
+      try {
+        for (const [file, bytes] of await fetchReleases(registry, process.env[tokenVariable])) {
+          writeFileSync(join(staging, file), bytes);
+        }
+        stageArtifacts(resolve(staging), resolve(target));
+      } finally {
+        rmSync(staging, { recursive: true, force: true });
+      }
+    } catch (error) {
+      console.error('release inputs: ' + (error.cause ? error.message + ': ' + error.cause.message : error.message));
+      process.exit(1);
+    }
+  } else {
+    stageArtifacts(resolve(process.argv[2] ?? process.env.RELEASE_INPUTS ?? '/opt/release-inputs'), resolve(target));
+  }
   console.log('Verified release inputs', releases.map(entry => entry.name + '@' + entry.version).join(', '));
 }
