@@ -55,6 +55,15 @@
       }
     },
     {
+      "name": "@ever-co/geo-distance",
+      "version": "0.1.0",
+      "integrity": "sha512-weZWBnKSz1JnYg7OzZV7qHBYBNgxfSBNJ/+df5cUPxfXXifvOnE7PZJDiVzMTIOosPTbJM1Tp1+wLLrU+YLWrQ==",
+      "source": {
+        "repo": "primitives",
+        "commit": "7a219d7ea41723db8aec9aa31da8e744dbeaeac4"
+      }
+    },
+    {
       "name": "@ever-co/idempotency",
       "version": "0.1.0",
       "integrity": "sha512-v+BqgbT4I09FGF8oAFzZObH4uySX8wgzQSBpkYbvF7rCdGaJoUDborziQleBAOlt8gQRTlKQLCaq1dQDaJkBnA==",
@@ -358,6 +367,15 @@
       "source": {
         "repo": "primitives",
         "commit": "a3a8ca6bd71a35ccb72fa7baede04f76de95442e"
+      }
+    },
+    {
+      "name": "@ever-co/travel-estimate",
+      "version": "0.1.0",
+      "integrity": "sha512-aPext7/B+zkm82rFocQy7Wi5rSGuJK6jkLJ594nN9j5XrXQWKy0mMg3Hb5Fu4PkTK5L0DB7hKHybZtrEp13ktw==",
+      "source": {
+        "repo": "primitives",
+        "commit": "c9da5fb2f3b9a9886d730a8cdc97eff69e79d26f"
       }
     },
     {
