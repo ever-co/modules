@@ -1,6 +1,15 @@
 {
   "publications": [
     {
+      "name": "@ever-co/catalog-nestjs",
+      "version": "0.1.0",
+      "integrity": "sha512-o9+GudCQrkaOmcCjCmDtDP1TBHok264rCETXZ55s4f9W0POkUzElKF06Gm0dLp/uv8ws18YLH4NGMsYpLlnaTg==",
+      "source": {
+        "repo": "modules",
+        "commit": "27401cf2aef0fcf3af126dd37b724edf6db424bc"
+      }
+    },
+    {
       "name": "@ever-co/catalog-publication",
       "version": "0.1.0",
       "integrity": "sha512-MkMSwxblE94o97VP1MFVDDSS1mqkd1QPYX9UqU/nvqsOxlYxZuqOB3y70kyDBxg5wkbOlxgzfKod0UMBuvhJtg==",
