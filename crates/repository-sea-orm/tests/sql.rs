@@ -4,7 +4,7 @@
 #![cfg(feature = "sqlite")]
 
 use ever_module_context::{ActorInput, ContextInput, ExecutionContext};
-use ever_module_repository_sea_orm::{Error, Host, Scope, GLOBAL_WRITE_PERMISSION};
+use ever_module_repository_sea_orm::{Error, GLOBAL_WRITE_PERMISSION, Host, Scope};
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbErr};
 use serde::Deserialize;
 
@@ -74,14 +74,16 @@ async fn a_rung_table_states_its_scope_columns_absent() -> Result<()> {
         correlation_id: "probe".into(),
     })?;
     host.transaction(&granted, async |unit| {
-        unit.insert(&installation, "inst-1", &[("body", "shared")]).await
+        unit.insert(&installation, "inst-1", &[("body", "shared")])
+            .await
     })
     .await?;
     // A user actor with its own tenant cannot write the rung below its own.
     let reader = sample("t1", Some("west"))?;
     assert!(matches!(
         host.transaction(&reader, async |unit| {
-            unit.insert(&installation, "inst-2", &[("body", "nope")]).await
+            unit.insert(&installation, "inst-2", &[("body", "nope")])
+                .await
         })
         .await,
         Err(Error::Forbidden)
@@ -95,7 +97,11 @@ async fn a_rung_table_states_its_scope_columns_absent() -> Result<()> {
         assert_eq!(rows[0]["tenantId"], None);
         assert_eq!(rows[0]["organizationId"], None);
         // A read that names a tenant never reaches up to the installation row.
-        assert!(unit.find(&installation, &[&[("id", "own")]]).await?.is_empty());
+        assert!(
+            unit.find(&installation, &[&[("id", "own")]])
+                .await?
+                .is_empty()
+        );
         let own = unit.find(&stock, &[&[]]).await?;
         assert_eq!(own.len(), 1);
         assert_eq!(own[0]["tenantId"].as_deref(), Some("t1"));
@@ -197,7 +203,10 @@ async fn independent_scopes_and_branches() -> Result<()> {
             assert_eq!(rows.len(), 1);
             assert_eq!(rows[0]["body"].as_deref(), Some(row.visible.as_str()));
             assert_eq!(rows[0]["tenantId"].as_deref(), Some(row.scope[0].as_str()));
-            assert_eq!(rows[0]["organizationId"].as_deref(), Some(row.scope[1].as_str()));
+            assert_eq!(
+                rows[0]["organizationId"].as_deref(),
+                Some(row.scope[1].as_str())
+            );
             let messages = unit.find(&events, &[&[]]).await?;
             assert_eq!(messages.len(), 1);
             assert_eq!(messages[0]["body"].as_deref(), Some(row.body.as_str()));
@@ -259,7 +268,10 @@ async fn caught_failures_cannot_commit() -> Result<()> {
         .await;
     assert!(matches!(result, Err(Error::Aborted)));
     host.transaction(&context, async |unit| {
-        assert_eq!(unit.find(&stock, &[&[]]).await?[0]["body"].as_deref(), Some("A"));
+        assert_eq!(
+            unit.find(&stock, &[&[]]).await?[0]["body"].as_deref(),
+            Some("A")
+        );
         assert_eq!(unit.find(&events, &[&[]]).await?.len(), 1);
         Ok(())
     })
