@@ -1,6 +1,6 @@
 {
   "name": "@ever-co/nestjs-tenancy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scope every equality branch and write to an authenticated tenant or organization",
   "license": "Apache-2.0",
   "repository": {
