@@ -3,19 +3,39 @@
 
 #![doc = include_str!("../README.md")]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::future::Future;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MigrationError {
     UnsupportedDriver,
     InvalidIdentifier,
     InvalidRecord,
     DuplicateId,
-    HistoryMismatch { position: usize },
+    HistoryMismatch {
+        position: usize,
+    },
     UnexpectedCommit,
     Host,
+    /// A record claims no table, so no release can say who owns what it changes.
+    MissingTableClaim {
+        id: String,
+    },
+    /// Two records give one table to two different owners.
+    TableConflict {
+        id: String,
+        table: String,
+        owner: String,
+    },
+    /// A record declares no mutation budget.
+    MissingBudget {
+        id: String,
+    },
+    /// A declared budget is outside `1` to `9007199254740991`.
+    InvalidBudget {
+        id: String,
+    },
 }
 
 impl fmt::Display for MigrationError {
@@ -30,6 +50,19 @@ impl fmt::Display for MigrationError {
             }
             Self::UnexpectedCommit => "expected exactly one committed migration",
             Self::Host => "migration host failed",
+            Self::MissingTableClaim { id } => {
+                return write!(out, "migration {id} claims no table");
+            }
+            Self::TableConflict { id, table, owner } => {
+                return write!(
+                    out,
+                    "migration {id} claims {table}, already owned by {owner}"
+                );
+            }
+            Self::MissingBudget { id } => return write!(out, "migration {id} declares no budget"),
+            Self::InvalidBudget { id } => {
+                return write!(out, "migration {id} declares a bad budget");
+            }
         })
     }
 }
@@ -69,20 +102,83 @@ pub fn quote_identifier_for(driver: &str, name: &str) -> Result<String, Migratio
     Ok(format!("{mark}{quoted}{mark}"))
 }
 
+/// The table owners implied by a set of descriptors. A read-only view, never a second list: it is
+/// built from the claims in `MigrationRecord` each time, so the descriptors stay the only source.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MigrationLedger {
+    owners: BTreeMap<String, String>,
+}
+
+impl MigrationLedger {
+    /// Which owner a table belongs to, if any.
+    #[must_use]
+    pub fn owner_of_table(&self, table: &str) -> Option<&str> {
+        self.owners.get(table).map(String::as_str)
+    }
+    /// Every table one owner claims, sorted.
+    #[must_use]
+    pub fn tables_of(&self, owner: &str) -> Vec<String> {
+        self.owners
+            .iter()
+            .filter(|(_, known)| known.as_str() == owner)
+            .map(|(table, _)| table.clone())
+            .collect()
+    }
+    /// The operator view: one line per table and its owner.
+    #[must_use]
+    pub fn report(&self) -> String {
+        self.owners
+            .iter()
+            .map(|(table, owner)| format!("{table} {owner}\n"))
+            .collect()
+    }
+}
+
+/// Derive the table owners a release declares, refusing a table handed to two owners.
+pub fn migration_ledger(records: &[MigrationRecord]) -> Result<MigrationLedger, MigrationError> {
+    let mut owners: BTreeMap<String, String> = BTreeMap::new();
+    for record in records {
+        for table in &record.tables {
+            if let Some(owner) = owners.get(table) {
+                if owner != &record.owner {
+                    return Err(MigrationError::TableConflict {
+                        id: record.id.clone(),
+                        table: table.clone(),
+                        owner: owner.clone(),
+                    });
+                }
+            } else {
+                owners.insert(table.clone(), record.owner.clone());
+            }
+        }
+    }
+    Ok(MigrationLedger { owners })
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MigrationRecord {
     id: String,
     owner: String,
     timestamp: u64,
     checksum: String,
+    tables: Vec<String>,
+    budget: u64,
 }
 
 impl MigrationRecord {
+    ///
+    /// `tables` is the claim: every table this migration touches, and therefore every table its
+    /// `owner` owns. `budget` is what it may mutate, in rows; `None` is refused rather than filled
+    /// in from a global default. Both are checked by [`migration_ledger`] before `plan_migrations`
+    /// or `run_migrations` does anything else, so a migration that reaches into another product's
+    /// table stops the release instead of being found later by an operator.
     pub fn new(
         id: &str,
         owner: &str,
         timestamp: u64,
         checksum: &str,
+        tables: &[&str],
+        budget: Option<u64>,
     ) -> Result<Self, MigrationError> {
         let valid_id = id.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
             && id
@@ -106,11 +202,31 @@ impl MigrationRecord {
         {
             return Err(MigrationError::InvalidRecord);
         }
+        let Some(budget) = budget else {
+            return Err(MigrationError::MissingBudget { id: id.into() });
+        };
+        if !(1..=9_007_199_254_740_991).contains(&budget) {
+            return Err(MigrationError::InvalidBudget { id: id.into() });
+        }
+        let mut claimed = Vec::with_capacity(tables.len());
+        for table in tables {
+            if !valid_identifier(table) {
+                return Err(MigrationError::InvalidIdentifier);
+            }
+            claimed.push((*table).into());
+        }
+        claimed.sort();
+        claimed.dedup();
+        if claimed.is_empty() {
+            return Err(MigrationError::MissingTableClaim { id: id.into() });
+        }
         Ok(Self {
             id: id.into(),
             owner: owner.into(),
             timestamp,
             checksum: checksum.into(),
+            tables: claimed,
+            budget,
         })
     }
     #[must_use]
@@ -129,6 +245,24 @@ impl MigrationRecord {
     pub fn checksum(&self) -> &str {
         &self.checksum
     }
+    /// The tables this migration claims for its owner, sorted.
+    #[must_use]
+    pub fn tables(&self) -> &[String] {
+        &self.tables
+    }
+    /// The row mutations this migration declared it may use.
+    #[must_use]
+    pub const fn budget(&self) -> u64 {
+        self.budget
+    }
+}
+
+fn valid_identifier(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 63
+        && name.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'))
+            == name
+        && !name.bytes().any(|b| b == b'.' || b.is_ascii_control())
 }
 
 fn unique(records: &[MigrationRecord]) -> Result<(), MigrationError> {
@@ -140,6 +274,7 @@ fn unique(records: &[MigrationRecord]) -> Result<(), MigrationError> {
 }
 
 fn ordered(records: &[MigrationRecord]) -> Result<Vec<MigrationRecord>, MigrationError> {
+    migration_ledger(records)?;
     unique(records)?;
     let mut sorted = records.to_vec();
     sorted.sort_unstable_by(|a, b| a.timestamp.cmp(&b.timestamp).then_with(|| a.id.cmp(&b.id)));

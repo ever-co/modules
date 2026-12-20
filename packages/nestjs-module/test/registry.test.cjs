@@ -9,8 +9,10 @@ const manifest = (namespace, requires = []) => ({
   namespace, entities: [namespace + '_row'], requires, migrations: [],
   permissions: [namespace + '.read'], features: [], schema: '',
 });
+// A migration claims the table its own module declares, plus the rows it may mutate.
 const migration = (owner, timestamp) => ({
   owner, id: owner + timestamp, timestamp, checksum: 'a'.repeat(64),
+  tables: [owner + '_row'], budget: 5000,
 });
 
 test('registration order is stable across permutations, diamonds and unrelated modules', () => {
