@@ -18,7 +18,7 @@ Publishing stays a maintainer action: `pnpm release:private` is the only thing t
 
 ## Local verification
 
-Use Node.js 26.15.0 or later and pnpm 12.29.0. Stage the approved archives before the first install. In CI, a trusted runner must supply these files in `/opt/release-inputs`. Builds without the archives stop before installation.
+Use Node.js 26.15.0 or later and pnpm 12.29.0. Stage the approved archives before the first install. In CI, a trusted runner must supply these files in `/opt/release-inputs`. Builds without the archives stop before installation. A new `git worktree` starts without the ignored `.artifacts` directory, so copy the staged tarballs in before its first install (`cp <main-checkout>/.artifacts/*.tgz <worktree>/.artifacts/`); otherwise `pnpm install --frozen-lockfile` stops with `ERR_PNPM_TARBALL_READ_LOCAL_TARBALL`.
 
 Install Rust with rustup using the pinned toolchain. The catalogue reads locked Cargo metadata. Rust host crates live in `crates/`, use the `ever-module-` prefix and share behavioral examples with the corresponding TypeScript packages in `spec/`. Run the following before proposing a change.
 

@@ -14,10 +14,12 @@ test('rolls back interrupted DDL and resumes only the missing suffix', async () 
   const digest = source => createHash('sha256').update(source).digest('hex');
   const records = [...sql].map(([id, source]) => ({
     id, owner: 'catalog', timestamp: Number(id.slice(-13)), checksum: digest(source),
+    tables: ['catalog'], budget: 1000,
   }));
   try {
-    db.exec('CREATE TABLE migrations (seq INTEGER PRIMARY KEY, id TEXT UNIQUE, owner TEXT, timestamp INTEGER, checksum TEXT)');
-    const applied = async () => db.prepare('SELECT id, owner, timestamp, checksum FROM migrations ORDER BY seq').all();
+    db.exec('CREATE TABLE migrations (seq INTEGER PRIMARY KEY, id TEXT UNIQUE, owner TEXT, timestamp INTEGER, checksum TEXT, tables TEXT, budget INTEGER)');
+    const applied = async () => db.prepare('SELECT id, owner, timestamp, checksum, tables, budget FROM migrations ORDER BY seq')
+      .all().map(row => ({ ...row, tables: JSON.parse(row.tables) }));
     const hasIndex = () => !!db.prepare("SELECT name FROM sqlite_schema WHERE name='idx_catalog_name'").get();
     const writes = [];
     let interrupt = true;
@@ -34,8 +36,9 @@ test('rolls back interrupted DDL and resumes only the missing suffix', async () 
             expect(hasIndex()).toBe(true);
             throw new Error('Interrupted after DDL');
           }
-          db.prepare('INSERT INTO migrations (id, owner, timestamp, checksum) VALUES (?, ?, ?, ?)')
-            .run(record.id, record.owner, record.timestamp, record.checksum);
+          db.prepare('INSERT INTO migrations (id, owner, timestamp, checksum, tables, budget) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(record.id, record.owner, record.timestamp, record.checksum,
+              JSON.stringify(record.tables), record.budget);
           db.exec('COMMIT');
         } catch (error) {
           db.exec('ROLLBACK');

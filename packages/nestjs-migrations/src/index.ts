@@ -31,6 +31,10 @@ export interface MigrationRecord {
   readonly timestamp: number;
   /** SHA-256 of the reviewed migration bytes, as lowercase hex. */
   readonly checksum: string;
+  /** Every table this migration touches, and so every table its owner owns. */
+  readonly tables: readonly string[];
+  /** Row mutations this migration declared it may use. */
+  readonly budget: number;
 }
 
 export interface MigrationSession {
@@ -47,35 +51,99 @@ export interface MigrationHost {
 
 export const MIGRATION_HOST = Symbol.for('@ever-co/nestjs-migrations/host');
 
+const utf8 = new TextEncoder();
+
+// Rust sorts table names by their UTF-8 bytes. JS string order differs for supplementary characters.
+function compareBytes(left: Uint8Array, right: Uint8Array): number {
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    const delta = left[i]! - right[i]!;
+    if (delta !== 0) return delta;
+  }
+  return left.length - right.length;
+}
+
 function snapshot(records: readonly MigrationRecord[]): MigrationRecord[] {
   if (!Array.isArray(records)) throw new TypeError('Expected migration records');
   const ids = new Set<string>();
   const result: MigrationRecord[] = [];
-  for (const { id, owner, timestamp, checksum } of records) {
+  for (const { id, owner, timestamp, checksum, tables, budget } of records) {
     if (typeof id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id) ||
         typeof owner !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(owner) ||
         !Number.isSafeInteger(timestamp) || timestamp <= 0 ||
         typeof checksum !== 'string' || !/^[a-f0-9]{64}$/.test(checksum)) {
       throw new TypeError('Invalid migration record');
     }
+    if (!Array.isArray(tables) || tables.length === 0) {
+      throw new TypeError('Migration ' + id + ' claims no table');
+    }
+    const names = new Map<string, Uint8Array>();
+    for (const table of tables) {
+      if (typeof table !== 'string' || !table || table.length > 63 || table.trim() !== table ||
+          /[.\x00-\x1f\x7f\ud800-\udfff]/u.test(table)) {
+        throw new TypeError('Invalid SQL identifier in migration ' + id);
+      }
+      const bytes = utf8.encode(table);
+      if (bytes.length > 63) throw new TypeError('Invalid SQL identifier in migration ' + id);
+      names.set(table, bytes);
+    }
+    if (budget === null || budget === undefined) {
+      throw new TypeError('Migration ' + id + ' declares no budget');
+    }
+    if (!Number.isSafeInteger(budget) || budget <= 0) {
+      throw new TypeError('Migration ' + id + ' declares a bad budget');
+    }
     if (ids.has(id)) throw new Error('Duplicate migration ID ' + id);
     ids.add(id);
-    result.push(Object.freeze({ id, owner, timestamp, checksum }));
+    result.push(Object.freeze({
+      id, owner, timestamp, checksum, budget,
+      tables: Object.freeze([...names].sort((a, b) => compareBytes(a[1], b[1])).map(([name]) => name)),
+    }));
   }
   return result;
 }
 
 function registry(records: readonly MigrationRecord[]): readonly MigrationRecord[] {
-  return Object.freeze(snapshot(records).sort((a, b) =>
+  const ordered = snapshot(records);
+  assertOneOwnerPerTable(ordered);
+  return Object.freeze(ordered.sort((a, b) =>
     a.timestamp - b.timestamp || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
 }
 
+function assertOneOwnerPerTable(ordered: readonly MigrationRecord[]): void {
+  const owners = new Map<string, string>();
+  for (const { id, owner, tables } of ordered) {
+    for (const table of tables) {
+      const known = owners.get(table);
+      if (known !== undefined && known !== owner) {
+        throw new Error(`Migration ${id} claims ${table}, already owned by ${known}`);
+      }
+      owners.set(table, owner);
+    }
+  }
+}
+
+/** Table owners implied by the descriptors. A read-only view, never a second list to keep in step. */
+export function tableOwners(records: readonly MigrationRecord[]): Readonly<Record<string, string>> {
+  const ordered = snapshot(records);
+  assertOneOwnerPerTable(ordered);
+  const owners: Record<string, string> = Object.create(null);
+  for (const { owner, tables } of ordered) {
+    for (const table of tables) owners[table] = owner;
+  }
+  return Object.freeze(owners);
+}
+
+// `snapshot` sorts and de-duplicates both sides, so claims of one migration compare element by
+// element: a ledger row that dropped, renamed or added a table is not the migration that ran.
 function verifiedPrefix(ordered: readonly MigrationRecord[], applied: readonly MigrationRecord[]): number {
   const history = snapshot(applied);
   for (const [i, actual] of history.entries()) {
     const expected = ordered[i];
     if (!expected || expected.id !== actual.id || expected.owner !== actual.owner ||
-        expected.timestamp !== actual.timestamp || expected.checksum !== actual.checksum) {
+        expected.timestamp !== actual.timestamp || expected.checksum !== actual.checksum ||
+        expected.budget !== actual.budget ||
+        expected.tables.length !== actual.tables.length ||
+        expected.tables.some((table, index) => table !== actual.tables[index])) {
       throw new Error('Migration history mismatch at position ' + (i + 1));
     }
   }

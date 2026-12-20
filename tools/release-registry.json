@@ -1,6 +1,24 @@
 {
   "publications": [
     {
+      "name": "@ever-co/catalog-nestjs",
+      "version": "0.1.0",
+      "integrity": "sha512-o9+GudCQrkaOmcCjCmDtDP1TBHok264rCETXZ55s4f9W0POkUzElKF06Gm0dLp/uv8ws18YLH4NGMsYpLlnaTg==",
+      "source": {
+        "repo": "modules",
+        "commit": "27401cf2aef0fcf3af126dd37b724edf6db424bc"
+      }
+    },
+    {
+      "name": "@ever-co/catalog-publication",
+      "version": "0.1.0",
+      "integrity": "sha512-MkMSwxblE94o97VP1MFVDDSS1mqkd1QPYX9UqU/nvqsOxlYxZuqOB3y70kyDBxg5wkbOlxgzfKod0UMBuvhJtg==",
+      "source": {
+        "repo": "primitives",
+        "commit": "b47df63b2a76ccc1a6f42284960abc5712c9945d"
+      }
+    },
+    {
       "name": "@ever-co/concurrency",
       "version": "0.1.0",
       "integrity": "sha512-SQk30m8slXY5VAQuN2HLq1R9CngTPXbPKHtJ5Lt0iEw5m//w5VoWxPiBTXYiPlIPen73xAnPVIn54mZiiF6ytQ==",
@@ -55,6 +73,15 @@
       }
     },
     {
+      "name": "@ever-co/migration-ownership",
+      "version": "0.1.0",
+      "integrity": "sha512-lw+U+ZYhJsqD+58yM+8XyJwO+Qp0Cv+UyIuQ/E4QOdqdJhtJMIqCcwoHVNv2zJ/k7JLMJ8Yubs/lkLpBChfHqw==",
+      "source": {
+        "repo": "primitives",
+        "commit": "d8c3932706f1a26c5de6c4e5a06c3758dc2c1d73"
+      }
+    },
+    {
       "name": "@ever-co/money",
       "version": "0.1.0",
       "integrity": "sha512-8toHJ4x+oVWi4exCneSdXNtIqUuQmdUJfC3cnygTnEYmIMQ1x19/DJd53Bhfpj5vgZt0Yk5UvQl1lgMYi48vFg==",
@@ -88,6 +115,15 @@
       "source": {
         "repo": "modules",
         "commit": "ff6affc5c6b91256398423542dde115bc47191c8"
+      }
+    },
+    {
+      "name": "@ever-co/mutation-budget",
+      "version": "0.1.0",
+      "integrity": "sha512-8oI1+A340/Vjn8vAP6w2qFde1YzAzJxVcFbhSimCuUO8WzJ8sReEt00LIWfuDfY3pbkQhh/ounKllGBFIwNExg==",
+      "source": {
+        "repo": "primitives",
+        "commit": "77d985a24c9d9575f7fce07af7935e6620908f77"
       }
     },
     {
@@ -232,6 +268,15 @@
       "source": {
         "repo": "primitives",
         "commit": "bea049d6d51b4536892bf38a74ca67cffbdc4af8"
+      }
+    },
+    {
+      "name": "@ever-co/price-resolver",
+      "version": "0.1.0",
+      "integrity": "sha512-gupAmAhtWrI6IKIr3pTABwFTMnMae5GNLs/VhLM+hE7bg5uKoGcfe5NaxPwd4WFnUXpDfNY+zckXThXaNVHpKw==",
+      "source": {
+        "repo": "primitives",
+        "commit": "e13aaf8835265d1643119aae38d8d47fcfd4699b"
       }
     },
     {

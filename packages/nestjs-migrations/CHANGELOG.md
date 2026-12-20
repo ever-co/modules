@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Each migration must declare its tables and a positive mutation budget. The ledger rejects ownership conflicts and changes to either field. Existing descriptors and stored records need both fields before upgrading.
+- Claims use the same 63-byte UTF-8 limit and canonical table order as the Rust ledger.
+
 ## 0.1.0
 
 Initial release. Deterministic migration plans, SQL identifiers and a locked release runner.
