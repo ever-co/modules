@@ -8,6 +8,9 @@
 //   published  what the registry reports as published. Offline that is the checked-in snapshot
 //              (--published) or --expect inputs; --registry --live asks the registry itself and
 //              needs a credential, so it never runs on a push.
+//   held       the reviewed decision that one named version is deliberately not released yet, listed in
+//              tools/release-registry.json next to excluded. It speaks for exactly one name and version,
+//              and only for the release record that version is missing.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -16,6 +19,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const semver = /^\d+\.\d+\.\d+$/;
 const tagPattern = /^(.+)-v(\d+\.\d+\.\d+)$/;
+// A hold names a unit of these workspaces: an @ever-co package or an ever-/ever-module- crate.
+const unitName = /^(@ever-co\/|ever-)[a-z0-9][a-z0-9-]*$/;
 const tokenVariable = 'EVER_NPM_TOKEN';
 
 const compare = (a, b) => {
@@ -106,8 +111,16 @@ export function twinOf(name, crates) {
  * `read(unit, revision)` answers with that package or crate's manifest version, or null.
  * A version that was published and then superseded is listed in `excluded` (the same list the release
  * receipts carry): it stays visible as a warning, because it can never be republished or re-tagged.
+ * A version that is deliberately not released yet is listed in `held`, with the reason a reviewer can
+ * audit. It downgrades one thing — the missing release record of that exact name and version — from
+ * FAIL UNRELEASED to WARN HELD, and it counts as a warning, never as a failure. Everything the tags and
+ * the registry do say about that version keeps failing: a published version with no tag is still
+ * FAIL UNTAGGED, a bad anchor is still FAIL ANCHOR, a version a tag contradicts is still FAIL
+ * TAG-VERSION, a twin that drifted is still FAIL TWIN and a pin is still FAIL PIN. The moment the held
+ * version is published (or tagged, for a crate) the hold has nothing left to silence: it becomes a
+ * WARN HELD-SPENT telling the operator to delete it, so a hold cannot outlive its decision.
  */
-export function compareReleases({ rev, units, tags, published, excluded = [], read, origin }) {
+export function compareReleases({ rev, units, tags, published, excluded = [], held = [], read, origin }) {
   const failures = [];
   const warnings = [];
   const notes = [];
@@ -115,6 +128,9 @@ export function compareReleases({ rev, units, tags, published, excluded = [], re
   const kitOf = new Map(units.map(unit => [unit.name,
     unit.kind === 'crate' ? unit.name : twinOf(unit.name, crates)?.name ?? null]));
   const key = (name, version) => name + '@' + version;
+  const holdOf = new Map();
+  const heldMatched = new Set();
+  for (const entry of held) holdOf.set(key(entry.name, entry.version), entry);
   const superseded = new Map();
   for (const entry of excluded) superseded.set(key(entry.name, entry.version), { name: entry.name, version: entry.version });
   for (const record of published) if (superseded.has(key(record.name, record.version))) superseded.set(key(record.name, record.version), { name: record.name, version: record.version });
@@ -130,6 +146,8 @@ export function compareReleases({ rev, units, tags, published, excluded = [], re
     const tagged = kit ? tagsOf(kit) : [];
     const twin = kit && unit.kind === 'npm' ? crates.find(crate => crate.name === kit) : null;
     const superseded = supersededOf(unit.name);
+    const hold = holdOf.get(key(unit.name, unit.version)) ?? null;
+    if (hold) heldMatched.add(key(unit.name, unit.version));
     if (twin) {
       const twinVersion = read(twin, rev);
       if (twinVersion && twinVersion !== unit.version) {
@@ -159,13 +177,24 @@ export function compareReleases({ rev, units, tags, published, excluded = [], re
     const known = [...records, ...(npmTwin ? publishedOf(npmTwin.name) : []), ...superseded];
     const tagMissing = Boolean(kit) && !tagged.some(tag => tag.version === unit.version);
     const publishMissing = unit.kind === 'npm' && !records.some(record => record.version === unit.version);
+    const unreleased = unit.kind === 'crate' ? tagMissing : publishMissing;
+    const missing = (tagMissing ? ' no tag ' + kit + '-v' + unit.version : '') +
+      (tagMissing && publishMissing ? ' and' : '') +
+      (publishMissing ? ' no published version' : '');
     // A published version with no tag is named by UNTAGGED instead, so each defect is named once.
-    if (unit.kind === 'crate' ? tagMissing : publishMissing) {
-      failures.push('FAIL UNRELEASED ' + unit.name + ' ' + unit.version + ' is the manifest at ' + rev + ' but has' +
-        (tagMissing ? ' no tag ' + kit + '-v' + unit.version : '') +
-        (tagMissing && publishMissing ? ' and' : '') +
-        (publishMissing ? ' no published version' : '') +
-        ' (published: ' + versions(known) + '; tags: ' + versions(tagged) + ')');
+    if (unreleased && hold) {
+      // The hold is a reviewed decision about this name and version, so it answers the one question the
+      // failure asks — why nothing releases this manifest version — and repeats the evidence verbatim.
+      warnings.push('WARN HELD ' + hold.name + ' ' + hold.version + ' is the manifest at ' + rev +
+        ' and is held back from release: ' + hold.reason + ' (still' + missing + '; published: ' +
+        versions(known) + '; tags: ' + versions(tagged) + ')');
+    } else if (unreleased) {
+      failures.push('FAIL UNRELEASED ' + unit.name + ' ' + unit.version + ' is the manifest at ' + rev +
+        ' but has' + missing + ' (published: ' + versions(known) + '; tags: ' + versions(tagged) + ')');
+    } else if (hold) {
+      warnings.push('WARN HELD-SPENT ' + hold.name + ' ' + hold.version + ' is ' +
+        (unit.kind === 'crate' ? 'tagged ' + kit + '-v' + hold.version : 'published') +
+        ', so the hold written for it silences nothing any more: delete it from the held list');
     }
 
     for (const record of records) {
@@ -206,6 +235,16 @@ export function compareReleases({ rev, units, tags, published, excluded = [], re
   const claimed = new Set([...kitOf.values()].filter(Boolean));
   for (const tag of tags) {
     if (!claimed.has(tag.kit)) notes.push('unclaimed ' + tag.name + ': no package or crate releases through ' + tag.kit);
+  }
+  // A hold is read only against the units of the repository being gated, so one that matches nothing here
+  // says nothing: it names a unit of a sibling repository, or the manifest moved on and the entry was
+  // left behind. Worth seeing, not a defect in a release, so it stays a note.
+  for (const entry of held) {
+    if (heldMatched.has(key(entry.name, entry.version))) continue;
+    const named = units.find(other => other.name === entry.name);
+    notes.push('inert hold ' + entry.name + ' ' + entry.version + ': ' +
+      (named ? 'the manifest of ' + named.name + ' here carries ' + named.version + ' instead'
+        : 'no unit of ' + origin + ' is named ' + entry.name));
   }
   return { failures, warnings, notes };
 }
@@ -298,6 +337,16 @@ export function parseSnapshot(text, file) {
     }
   }
   if (!Array.isArray(snapshot.excluded ?? [])) throw new Error(file + ' needs excluded to be an array');
+  if (!Array.isArray(snapshot.held ?? [])) throw new Error(file + ' needs held to be an array');
+  const held = (snapshot.held ?? []).map(entry => {
+    // A hold names one version and says why, or it is not a hold: no range, no name-only entry, no
+    // reason-free placeholder a later reader cannot audit.
+    if (typeof entry?.name !== 'string' || !unitName.test(entry.name) ||
+        !semver.test(entry.version ?? '') || typeof entry.reason !== 'string' || !entry.reason.trim()) {
+      throw new Error(file + ' has a malformed held version: ' + JSON.stringify(entry));
+    }
+    return { name: entry.name, version: entry.version, reason: entry.reason.trim() };
+  });
   const excluded = (snapshot.excluded ?? []).map(entry => {
     let record = entry;
     try {
@@ -310,7 +359,7 @@ export function parseSnapshot(text, file) {
     }
     return { name: record.name, version: record.version };
   });
-  return { publications: snapshot.publications, excluded };
+  return { publications: snapshot.publications, excluded, held };
 }
 
 const usage = `usage: node tools/release-gate.mjs [options]
@@ -422,7 +471,7 @@ async function main(argv) {
     snapshot = options.published
       ? parseSnapshot(readFileSync(options.published, 'utf8'), options.published)
       : baseline?.status === 0 ? parseSnapshot(baseline.stdout, 'tools/release-registry.json')
-      : { publications: [], excluded: [] };
+      : { publications: [], excluded: [], held: [] };
     snapshot.publications = [...snapshot.publications, ...options.expect.map(parseExpect)];
   } catch (error) {
     console.error('release gate: ' + error.message);
@@ -496,7 +545,9 @@ async function main(argv) {
     return readManifest(checkout, revision, path)?.version ?? null;
   };
 
-  const result = compareReleases({ rev: options.rev, units, tags, published, excluded: snapshot.excluded, read, origin });
+  const result = compareReleases({
+    rev: options.rev, units, tags, published, excluded: snapshot.excluded, held: snapshot.held, read, origin,
+  });
   if (!pinned.length) result.notes.push('no release inputs in ' + origin + ': nothing here consumes a published primitive');
   const lockFile = 'pnpm-lock.yaml';
   const lock = git(repo, ['show', options.rev + ':' + lockFile]);
@@ -519,7 +570,9 @@ async function main(argv) {
     failures.length + ' failure(s), ' + result.warnings.length + ' warning(s)');
   if (options.live && options.write && !failures.length) {
     const excluded = snapshot.excluded.map(entry => entry.name + '@' + entry.version);
-    writeFileSync(options.write, JSON.stringify({ publications: published, excluded }, undefined, 2) + '\n');
+    // A refresh of the published set is not a decision about holds, so the reviewed ones travel to the
+    // file the next run reads instead of disappearing with the registry answers.
+    writeFileSync(options.write, JSON.stringify({ publications: published, excluded, held: snapshot.held }, undefined, 2) + '\n');
     console.log('wrote ' + published.length + ' published versions to ' + options.write);
   }
   return failures.length ? 1 : 0;

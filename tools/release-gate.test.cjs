@@ -159,6 +159,96 @@ test('a version with neither a tag nor a publication is a failure, not a note', 
   ]);
 });
 
+// A hold is the gate's answer to "this manifest version is deliberately not released yet": a name, a
+// version and a reason in tools/release-registry.json, next to excluded. It downgrades exactly one thing
+// — the missing release record of that name and version — to a warning.
+test('a held version is a warning that repeats the reason and the evidence, not a failure', () => {
+  const held = [{ name: '@ever-co/app-spec', version: '0.9.0', reason: 'no consumer imports the npm half yet' }];
+  const { failures, warnings, notes } = compareReleases({
+    rev: 'HEAD', origin: 'primitives',
+    units: [npm('@ever-co/app-spec', '0.9.0')], tags: [], published: [], held,
+    read: source({ HEAD: { '@ever-co/app-spec': '0.9.0' } }),
+  });
+  expect(failures).toEqual([]);
+  expect(warnings).toEqual([expect.stringContaining('WARN HELD @ever-co/app-spec 0.9.0')]);
+  expect(warnings[0]).toContain('no consumer imports the npm half yet');
+  expect(warnings[0]).toContain('(still no published version; published: none; tags: none)');
+  // The note beside the failure is kept: a hold records the decision, it does not hide the state.
+  expect(notes).toEqual([expect.stringContaining('unreleased @ever-co/app-spec 0.9.0: no publication and no tag names it')]);
+});
+
+// A hold that names an older version must not cover the version the manifest really carries.
+test('a hold names one version, so it says nothing about the version the manifest carries', () => {
+  const { failures, warnings, notes } = compareReleases({
+    rev: 'HEAD', origin: 'primitives',
+    units: [npm('@ever-co/app-spec', '0.9.1')], tags: [], published: [],
+    held: [{ name: '@ever-co/app-spec', version: '0.9.0', reason: 'held back while the app shell settles' }],
+    read: source({ HEAD: { '@ever-co/app-spec': '0.9.1' } }),
+  });
+  expect(failures).toEqual([expect.stringContaining('FAIL UNRELEASED @ever-co/app-spec 0.9.1')]);
+  expect(warnings).toEqual([]);
+  expect(notes).toContainEqual(expect.stringContaining(
+    'inert hold @ever-co/app-spec 0.9.0: the manifest of @ever-co/app-spec here carries 0.9.1 instead'));
+});
+
+// The held half is silenced because its release record is missing; the published half is not, because
+// the registry really does publish it and still wants the tag that names it.
+test('a hold never excuses a published version whose tag is missing, anchored wrong, or contradicted', () => {
+  const units = [npm('@ever-co/app-spec', '0.9.0'), crate('ever-app-spec', '0.9.0')];
+  const held = [
+    { name: '@ever-co/app-spec', version: '0.9.0', reason: 'npm half held while the app shell settles' },
+    { name: 'ever-app-spec', version: '0.9.0', reason: 'private crate; its tag is its release record' },
+  ];
+  const reads = extra => source({
+    HEAD: { '@ever-co/app-spec': '0.9.0', 'ever-app-spec': '0.9.0' },
+    [ 'b'.repeat(40) ]: { '@ever-co/app-spec': '0.9.0', 'ever-app-spec': '0.9.0' },
+    ...extra,
+  });
+  const published = [publication('@ever-co/app-spec', '0.9.0', 'b'.repeat(40))];
+  const missingTag = compareReleases({
+    rev: 'HEAD', origin: 'primitives', units, tags: [], published, held, read: reads({}),
+  });
+  expect(missingTag.failures).toEqual([expect.stringContaining('FAIL UNTAGGED @ever-co/app-spec 0.9.0')]);
+  expect(missingTag.failures[0]).toContain('expected tag ever-app-spec-v0.9.0');
+  // The publication spent the hold on the package half; the crate half is still held and still warns.
+  expect(missingTag.warnings).toEqual([
+    expect.stringContaining('WARN HELD-SPENT @ever-co/app-spec 0.9.0 is published'),
+    expect.stringContaining('WARN HELD ever-app-spec 0.9.0'),
+  ]);
+
+  const badAnchor = compareReleases({
+    rev: 'HEAD', origin: 'primitives', units, tags: [], published, held,
+    read: source({
+      HEAD: { '@ever-co/app-spec': '0.9.0', 'ever-app-spec': '0.9.0' },
+      [ 'b'.repeat(40) ]: { '@ever-co/app-spec': '0.8.0', 'ever-app-spec': '0.8.0' },
+    }),
+  });
+  expect(badAnchor.failures).toContainEqual(expect.stringContaining(
+    'FAIL ANCHOR @ever-co/app-spec: published 0.9.0 but modules ' + 'b'.repeat(8) + ' carries 0.8.0'));
+
+  const contradictedTag = compareReleases({
+    rev: 'HEAD', origin: 'primitives', units, published, held,
+    tags: [tag('ever-app-spec', '0.9.0', 'c'.repeat(40))],
+    read: source({
+      HEAD: { '@ever-co/app-spec': '0.9.0', 'ever-app-spec': '0.9.0' },
+      [ 'b'.repeat(40) ]: { '@ever-co/app-spec': '0.9.0', 'ever-app-spec': '0.9.0' },
+      [ 'c'.repeat(40) ]: { '@ever-co/app-spec': '0.8.0', 'ever-app-spec': '0.8.0' },
+    }),
+  });
+  expect(contradictedTag.failures).toContainEqual(
+    expect.stringContaining('FAIL TAG-VERSION ever-app-spec-v0.9.0: the tag names 0.9.0 but the tagged @ever-co/app-spec says 0.8.0'));
+
+  // A hold is not a publication: a release input pinned to a held version is still refused, whether
+  // nothing was ever published for it or the published digest is not the one the workspace stages.
+  const pinnedHeld = { name: '@ever-co/app-spec', version: '0.9.0', integrity: 'sha512-staged==' };
+  expect(checkPins([pinnedHeld], [])).toEqual([
+    expect.stringContaining('FAIL PIN @ever-co/app-spec@0.9.0 is a release input'),
+  ]);
+  expect(checkPins([pinnedHeld], published)).toEqual([
+    expect.stringContaining('FAIL PIN @ever-co/app-spec@0.9.0: the release input says sha512-staged=='),
+  ]);
+});
+
 // The same version once it is released: named by the crate's tag and by a publication of the package.
 test('a version named by both a tag and a publication produces no failure', () => {
   const released = compareReleases({
@@ -315,7 +405,7 @@ test('registry answers become published versions with their digest', () => {
 test('a snapshot or an expect input that cannot be verified is refused', () => {
   const good = { name: '@ever-co/money', version: '0.1.1', integrity: 'sha512-digest==', source: { repo: 'primitives', commit: 'b'.repeat(40) } };
   expect(parseSnapshot(JSON.stringify({ publications: [good] }), 'snapshot.json'))
-    .toEqual({ publications: [good], excluded: [] });
+    .toEqual({ publications: [good], excluded: [], held: [] });
   for (const edit of [{ version: '^0.1.1' }, { integrity: undefined }, { integrity: 'md5-nope' },
     { source: { repo: 'primitives', commit: 'not-a-commit' } }, { name: 'money' }]) {
     expect(() => parseSnapshot(JSON.stringify({ publications: [{ ...good, ...edit }] }), 'snapshot.json'))
@@ -328,7 +418,26 @@ test('a snapshot or an expect input that cannot be verified is refused', () => {
     .toThrow(/malformed excluded version/);
   const withExcluded = JSON.stringify({ publications: [good], excluded: ['@ever-co/money@0.1.0'] });
   expect(parseSnapshot(withExcluded, 'snapshot.json'))
-    .toEqual({ publications: [good], excluded: [{ name: '@ever-co/money', version: '0.1.0' }] });
+    .toEqual({ publications: [good], excluded: [{ name: '@ever-co/money', version: '0.1.0' }], held: [] });
+  // A hold is a decision about one published-or-not version, so it has to name that version and say why.
+  const withHeld = JSON.stringify({ publications: [good], held: [
+    { name: '@ever-co/money', version: '0.1.1', reason: 'no consumer imports it' },
+    { name: 'ever-money', version: '0.1.1', reason: 'private crate; its tag is its release record' },
+  ] });
+  expect(parseSnapshot(withHeld, 'snapshot.json')).toEqual({
+    publications: [good], excluded: [], held: [
+      { name: '@ever-co/money', version: '0.1.1', reason: 'no consumer imports it' },
+      { name: 'ever-money', version: '0.1.1', reason: 'private crate; its tag is its release record' },
+    ],
+  });
+  for (const entry of [{ name: '@ever-co/money', version: '0.1.1' }, '@ever-co/money@0.1.1',
+    { name: 'money', version: '0.1.1', reason: 'no scope' }, { name: '@ever-co/money', version: '^0.1.1', reason: 'a range' },
+    { name: '@ever-co/money', version: '0.1', reason: 'not a version' }, { name: '@ever-co/money', version: '0.1.1', reason: '   ' }]) {
+    expect(() => parseSnapshot(JSON.stringify({ publications: [good], held: [entry] }), 'snapshot.json'))
+      .toThrow(/malformed held version/);
+  }
+  expect(() => parseSnapshot(JSON.stringify({ publications: [good], held: '@ever-co/money@0.1.1' }), 'snapshot.json'))
+    .toThrow(/held to be an array/);
   expect(() => parseSnapshot('{', 'snapshot.json')).toThrow(/readable JSON/);
   expect(parseExpect('@ever-co/money@0.1.1')).toEqual({ name: '@ever-co/money', version: '0.1.1', integrity: null, source: null });
   for (const entry of ['ever-money@0.1.1', '@ever-co/money', '@ever-co/money@latest', '@ever-co/money@0.1']) {
@@ -481,6 +590,7 @@ test('live refresh checks external pins, retains provenance and writes only on s
   write('pnpm-lock.yaml', lock.replaceAll('demo', 'external'));
   const baseline = JSON.parse(readFileSync(join(root, 'published.json'), 'utf8'));
   baseline.excluded = ['@ever-co/demo@0.0.1'];
+  baseline.held = [{ name: '@ever-co/demo', version: '0.0.1', reason: 'nothing imports this version' }];
   write('tools/release-registry.json', JSON.stringify(baseline));
   commit('add', '-A');
   commit('commit', '-q', '-m', 'consume external release');
@@ -515,6 +625,8 @@ test('live refresh checks external pins, retains provenance and writes only on s
   });
   expect(snapshot.publications).toContainEqual(expect.objectContaining({ name: '@ever-co/external' }));
   expect(snapshot.excluded).toEqual([{ name: '@ever-co/demo', version: '0.0.1' }]);
+  // A refresh of the published set is not a decision about holds: they travel to the file the next run reads.
+  expect(snapshot.held).toEqual([{ name: '@ever-co/demo', version: '0.0.1', reason: 'nothing imports this version' }]);
 
   const drift = live('sha512-swapped==');
   expect(drift.status).toBe(1);
@@ -525,3 +637,67 @@ test('live refresh checks external pins, retains provenance and writes only on s
   expect(incomplete.stderr).toContain('integrity');
   expect(readFileSync(output, 'utf8')).toBe(saved);
 }, 90000);
+// End to end on a real checkout: the hold is what turns an unreleased manifest version into a warning,
+// it speaks only for the name and version it lists, and it stops silencing the moment the version is out.
+test('a held version passes the gate, and a hold says nothing about a unit it does not name', () => {
+  const { root, gate, commit, write } = fixture();
+  const save = held => {
+    const snapshot = JSON.parse(readFileSync(join(root, 'published.json'), 'utf8'));
+    snapshot.held = held;
+    write('published.json', JSON.stringify(snapshot));
+  };
+  const publishedAt = () => commit('rev-parse', 'HEAD');
+
+  write('packages/demo/package.json', JSON.stringify({ name: '@ever-co/demo', version: '0.3.0' }));
+  write('crates/demo/Cargo.toml', '[package]\nname = "ever-demo"\nversion = "0.3.0"\n');
+  commit('commit', '-q', '-am', 'demo 0.3.0, tagged nowhere and published nowhere');
+  const before = gate();
+  expect(before.status).toBe(1);
+  expect(before.out).toContain('FAIL UNRELEASED @ever-co/demo 0.3.0');
+  expect(before.out).toContain('FAIL UNRELEASED ever-demo 0.3.0');
+  expect(before.out).toContain('2 failure(s), 0 warning(s)');
+
+  // Only the package half is held, so the crate half still fails: a hold cannot cover a kit silently.
+  save([{ name: '@ever-co/demo', version: '0.3.0', reason: 'nothing imports the npm half yet' }]);
+  const half = gate();
+  expect(half.status).toBe(1);
+  expect(half.out).toContain('WARN HELD @ever-co/demo 0.3.0');
+  expect(half.out).toContain('nothing imports the npm half yet');
+  expect(half.out).toContain('FAIL UNRELEASED ever-demo 0.3.0');
+  expect(half.out).toContain('1 failure(s), 1 warning(s)');
+
+  // Both halves held: the gate exits 0 with the two decisions printed as warnings.
+  save([
+    { name: '@ever-co/demo', version: '0.3.0', reason: 'nothing imports the npm half yet' },
+    { name: 'ever-demo', version: '0.3.0', reason: 'private crate; its tag is its release record' },
+  ]);
+  const held = gate();
+  expect(held.status).toBe(0);
+  expect(held.out).toContain('WARN HELD ever-demo 0.3.0 is the manifest at HEAD');
+  expect(held.out).toContain('private crate; its tag is its release record');
+  expect(held.out).toContain('0 failure(s), 2 warning(s)');
+
+  // An unrelated unreleased unit is untouched by a hold that is not about it.
+  write('packages/other/package.json', JSON.stringify({ name: '@ever-co/other', version: '0.1.0' }));
+  commit('add', '-A');
+  commit('commit', '-q', '-m', 'other 0.1.0, tagged nowhere and published nowhere');
+  const unrelated = gate();
+  expect(unrelated.status).toBe(1);
+  expect(unrelated.out).toContain('FAIL UNRELEASED @ever-co/other 0.1.0');
+  expect(unrelated.out).toContain('1 failure(s), 2 warning(s)');
+
+  // Publish 0.3.0 while both holds stay in the list: the hold no longer silences anything for the
+  // package half, and the tag the publication wants is still refused.
+  const snapshot = JSON.parse(readFileSync(join(root, 'published.json'), 'utf8'));
+  snapshot.publications.push({
+    name: '@ever-co/demo', version: '0.3.0', integrity: 'sha512-fixture==',
+    source: { repo: 'gate-fixture', commit: publishedAt() },
+  });
+  write('published.json', JSON.stringify(snapshot));
+  const released = gate();
+  expect(released.status).toBe(1);
+  expect(released.out).toContain('WARN HELD-SPENT @ever-co/demo 0.3.0 is published');
+  expect(released.out).toContain('FAIL UNTAGGED @ever-co/demo 0.3.0');
+  expect(released.out).not.toContain('FAIL UNRELEASED @ever-co/demo 0.3.0');
+  expect(released.out).toContain('2 failure(s), 2 warning(s)');
+});

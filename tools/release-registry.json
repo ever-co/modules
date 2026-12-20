@@ -372,5 +372,32 @@
   ],
   "excluded": [
     "@ever-co/money@0.1.0"
+  ],
+  "held": [
+    {
+      "name": "@ever-co/app-capability",
+      "version": "0.1.0",
+      "reason": "npm half of the private crate ever-app-capability 0.1.0, tagged nowhere and published nowhere. Nothing outside the app-* family imports it: its one dependency is @ever-co/app-spec@workspace:^, no package of ever-co/modules imports any @ever-co/app-*, and the release inputs this workspace pins are @ever-co/errors 0.1.0, @ever-co/money 0.1.1, @ever-co/pagination 0.1.0 and @ever-co/query 0.1.0 only. Ends when a consumer needs the package: tag ever-app-capability-v0.1.0, publish with pnpm release:private, delete this entry."
+    },
+    {
+      "name": "@ever-co/app-package",
+      "version": "0.3.1",
+      "reason": "npm half of the private crate ever-app-package 0.3.1: no tag ever-app-package-v0.3.1 and no publication. Its only consumer in either workspace is @ever-co/app-policy, through workspace:^, which is held with it, and no pinned release input touches it. Ends when a gateway builds on it: tag ever-app-package-v0.3.1, publish with pnpm release:private, delete this entry."
+    },
+    {
+      "name": "@ever-co/app-policy",
+      "version": "0.2.1",
+      "reason": "npm half of the private crate ever-app-policy 0.2.1: no tag ever-app-policy-v0.2.1 and no publication. No package of primitives or modules depends on it at all, and it depends only on @ever-co/app-package and @ever-co/app-route through workspace:^. Ends when a gateway consumes signed policy: tag ever-app-policy-v0.2.1, publish with pnpm release:private, delete this entry."
+    },
+    {
+      "name": "@ever-co/app-route",
+      "version": "0.5.1",
+      "reason": "npm half of the private crate ever-app-route 0.5.1: no tag ever-app-route-v0.5.1 and no publication. Only @ever-co/app-policy and @ever-co/app-spec depend on it, both through workspace:^ and both held with it, so a published 0.5.1 would serve no consumer yet. Ends with the first real consumer: tag ever-app-route-v0.5.1, publish with pnpm release:private, delete this entry."
+    },
+    {
+      "name": "@ever-co/app-spec",
+      "version": "0.9.0",
+      "reason": "npm half of the private crate ever-app-spec 0.9.0: no tag ever-app-spec-v0.9.0 and no publication, and no published version of it below 0.9.0 either. Only @ever-co/app-capability depends on it, through workspace:^ and held with it. Held so that a version nobody can install is not mistaken for a release. Ends with tag ever-app-spec-v0.9.0, pnpm release:private, and deleting this entry."
+    }
   ]
 }
