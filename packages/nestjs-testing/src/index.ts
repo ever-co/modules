@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
 
+import { postgresCatalog } from './postgres.js';
+
 export interface Column {
   readonly name: string;
   readonly type: string;
@@ -86,4 +88,43 @@ export function diffSchemas(expected: Schema, actual: Schema): readonly string[]
 export function assertSameSchema(expected: Schema, actual: Schema): void {
   const changes = diffSchemas(expected, actual);
   if (changes.length) throw new Error('Schema mismatch\n' + changes.join('\n'));
+}
+
+function identifier(value: string): void {
+  if (typeof value !== 'string' || !value.trim() || value.includes('\0')) {
+    throw new TypeError('Expected a PostgreSQL identifier');
+  }
+}
+
+/** Read one explicit set of ordinary PostgreSQL tables through a host query returning rows. */
+export async function readPostgresSchema(
+  namespace: string,
+  tables: 'all' | readonly string[],
+  query: (sql: string, values: [string, string[] | null]) => Promise<unknown>,
+): Promise<Schema> {
+  identifier(namespace);
+  const names = new Set<string>();
+  if (tables !== 'all') {
+    requireArray(tables);
+    for (const name of tables) {
+      identifier(name);
+      names.add(name);
+    }
+    if (!names.size || names.size !== tables.length) throw new TypeError('Expected distinct table names');
+  }
+  const rows = await query(postgresCatalog, [namespace, tables === 'all' ? null : [...names]]);
+  if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.namespace !== namespace ||
+      !Array.isArray(rows[0].tables)) {
+    throw new TypeError('Missing namespace or invalid PostgreSQL catalog response');
+  }
+  const result: Table[] = [];
+  for (const table of rows[0].tables) {
+    if (table?.ordinary !== true) throw new TypeError('Unsupported table or index state');
+    const { name, columns, constraints } = table;
+    if (tables !== 'all' && !names.delete(name)) throw new TypeError('Unexpected PostgreSQL table');
+    result.push({ name, columns, constraints });
+  }
+  if (names.size) throw new TypeError('Missing requested PostgreSQL table');
+  snapshot(result);
+  return result;
 }
