@@ -53,14 +53,16 @@ function generateCatalogContent(packages) {
     const adapter = name === 'repository-sea-orm';
     const twins = adapter ? ['typeorm', 'mikro-orm'] : [name === 'registry' ? 'module' : name];
     for (const id of twins) {
-      const twin = sortedPackages.find(pkg => pkg.name === '@ever-co/nestjs-' + id);
+      const twinName = id === 'catalog' ? '@ever-co/catalog-nestjs' : '@ever-co/nestjs-' + id;
+      const twin = sortedPackages.find(pkg => pkg.name === twinName);
       assert.equal(twin?.version, crate.version, 'Mismatched or missing TypeScript twin for ' + crate.name);
     }
     assert(globSync('spec/' + name + '/vectors/*.json').length > 0);
     const deps = crate.dependencies.filter(dep => dep.kind !== 'dev').map(dep => {
       const driver = adapter && ['sea-orm', 'tokio'].includes(dep.name);
       const payload = name === 'events' && dep.name === 'serde_json';
-      assert((allowed.has(dep.name) || driver || payload) && dep.kind === null, 'Unexpected dependency ' + dep.name);
+      const catalog = name === 'catalog' && ['chrono', 'serde_json'].includes(dep.name);
+      assert((allowed.has(dep.name) || driver || payload || catalog) && dep.kind === null, 'Unexpected dependency ' + dep.name);
       return dep.name + '@' + dep.req;
     }).sort().join(', ') || 'None';
     content += '| [' + crate.name + '](' + dir + '/README.md) | ' + crate.version +

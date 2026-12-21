@@ -22,6 +22,7 @@
 | Crate | Version | Description | Runtime dependencies |
 | --- | --- | --- | --- |
 | [ever-module-access](crates/access/README.md) | 0.1.0 | Scoped permission and feature checks for protected operations | ever-module-context@^0.1.0 |
+| [ever-module-catalog](crates/catalog/README.md) | 0.1.0 | Scoped catalog publication reads and atomic product and variant changes | chrono@^0.4.46, ever-module-access@^0.1.0, ever-module-context@^0.1.0, ever-module-events@^0.1.0, ever-module-registry@^0.1.0, serde@^1, serde_json@^1 |
 | [ever-module-context](crates/context/README.md) | 0.1.0 | Explicit request and job context with tenant, actor and permission boundaries | icu_locale@^2.4.0, serde@^1 |
 | [ever-module-events](crates/events/README.md) | 0.1.0 | Scoped event snapshots and asynchronous delivery ports for plugin hosts | serde@^1, serde_json@^1 |
 | [ever-module-migrations](crates/migrations/README.md) | 0.1.0 | Verified migration plans and a host-locked release runner | None |

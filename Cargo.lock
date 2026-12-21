@@ -135,6 +135,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "chrono"
+version = "0.4.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -332,6 +341,20 @@ name = "ever-module-access"
 version = "0.1.0"
 dependencies = [
  "ever-module-context",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "ever-module-catalog"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "ever-module-access",
+ "ever-module-context",
+ "ever-module-events",
+ "ever-module-registry",
  "serde",
  "serde_json",
  "tokio",
