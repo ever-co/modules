@@ -3,7 +3,7 @@
 | Package | Version | Description | Runtime dependencies |
 | --- | --- | --- | --- |
 | [@ever-co/catalog-nestjs](packages/catalog/README.md) | 0.1.0 | Scoped catalog publication reads and atomic product and variant changes for NestJS | @ever-co/nestjs-access@workspace:^, @ever-co/nestjs-context@workspace:^, @ever-co/nestjs-module@workspace:^, @ever-co/nestjs-orm@workspace:^, @nestjs/common@^12.0.0 (peer) |
-| [@ever-co/money-nestjs](packages/money/README.md) | 0.1.0 | Injectable exact money operations and host-specific display defaults | @ever-co/money@0.1.1, @ever-co/nestjs-module@workspace:^, @nestjs/common@^12.0.0 (peer) |
+| [@ever-co/money-nestjs](packages/money/README.md) | 0.1.0 | Injectable exact money operations and host-specific display defaults | @ever-co/money@0.1.2, @ever-co/nestjs-module@workspace:^, @nestjs/common@^12.0.0 (peer) |
 | [@ever-co/nestjs-access](packages/nestjs-access/README.md) | 0.1.0 | Scoped permission and feature checks for protected operations | @ever-co/nestjs-context@workspace:^ |
 | [@ever-co/nestjs-context](packages/nestjs-context/README.md) | 0.1.0 | Immutable actor and tenant context for requests and background jobs | None |
 | [@ever-co/nestjs-events](packages/nestjs-events/README.md) | 0.1.0 | Scoped immutable event envelopes and delivery contracts | None |
