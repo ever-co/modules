@@ -89,6 +89,43 @@ test('interruption after both real inserts rolls back, even if the caller catche
   } finally { db.close(); }
 });
 
+test('a deferred outbox constraint rejects the result and releases the connection for retry', async () => {
+  const { db, host, counts, stock } = setup();
+  try {
+    db.exec(`PRAGMA foreign_keys = ON;
+      CREATE TABLE publication (
+        tenant TEXT, org TEXT, item TEXT,
+        FOREIGN KEY (tenant, org, item) REFERENCES stock (tenant, org, id)
+          DEFERRABLE INITIALLY DEFERRED
+      );
+      CREATE TRIGGER publish AFTER INSERT ON outbox BEGIN
+        INSERT INTO publication VALUES (NEW.tenant, NEW.org, json_extract(NEW.payload, '$.id'));
+      END;`);
+    const observed = [];
+    const failed = host.transaction(context, async unit => {
+      await unit.repository(stock).insert({ id: 'i' });
+      await unit.enqueue({ ...event, payload: { id: 'missing' } });
+      observed.push(counts());
+      return 'uncommitted';
+    });
+    // Queue on the same connection before the first transaction finishes.
+    const retry = host.transaction(context, async unit => {
+      observed.push(counts());
+      await unit.enqueue(event);
+      await unit.repository(stock).insert({ id: 'i' });
+      return 'committed';
+    });
+    await Promise.all([
+      expect(failed).rejects.toThrow(/FOREIGN KEY/),
+      expect(retry).resolves.toBe('committed'),
+    ]);
+    expect(observed).toEqual([[1, 1], [0, 0]]);
+    expect(counts()).toEqual([1, 1]);
+    expect(db.prepare('SELECT * FROM publication').all()).toEqual([{ tenant: 't', org: 'o', item: 'i' }]);
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  } finally { db.close(); }
+});
+
 test('serializes competing writes on one handle without losing scope or outbox rows', async () => {
   const { db, host, counts, stock } = setup();
   try {
