@@ -1,0 +1,63 @@
+{
+  "records": {
+    "seed": {
+      "id": "Seed",
+      "owner": "catalog",
+      "timestamp": 1,
+      "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tables": [
+        "catalog"
+      ],
+      "budget": 100
+    },
+    "next": {
+      "id": "Update",
+      "owner": "catalog",
+      "timestamp": 2,
+      "checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "tables": [
+        "catalog"
+      ],
+      "budget": 20
+    }
+  },
+  "inputs": {
+    "seed": ["Seed","seed.sql",[["seed.sql","a"],["data/é.json","c"],["data/📦.csv","d"]]],
+    "reversed": ["Seed","seed.sql",[["data/📦.csv","d"],["data/é.json","c"],["seed.sql","a"]]],
+    "next": ["Update","edit.sql",[["edit.sql","b"]]],
+    "changed": ["Seed","seed.sql",[["seed.sql","a"],["data/é.json","e"],["data/📦.csv","d"]]],
+    "renamed": ["Seed","seed.sql",[["seed.sql","a"],["data/É.json","c"],["data/📦.csv","d"]]],
+    "missing": ["Seed","seed.sql",[["seed.sql","a"],["data/é.json","c"]]],
+    "duplicate": ["Seed","seed.sql",[["seed.sql","a"],["data/é.json","c"],["data/é.json","c"]]],
+    "unknown": ["Other","seed.sql",[["seed.sql","a"]]],
+    "noEntry": ["Seed","absent.sql",[["seed.sql","a"]]],
+    "noFiles": ["Seed","seed.sql",[]],
+    "wrongEntry": ["Seed","seed.sql",[["seed.sql","c"]]],
+    "runner": ["Seed","seed.sql",[["seed.sql","a"],["copy.sql","a"]]],
+    "swapped": ["Seed","copy.sql",[["seed.sql","a"],["copy.sql","a"]]],
+    "upper": ["Seed","seed.sql",[["seed.sql","a"],["catalog.json","A"]]]
+  },
+  "invalidPaths": ["","./entry","../data","sub/../entry","//other","a//b","a/","dir\\file","C:entry","/entry","a\u0000b","ab","a\nb"],
+  "cases": [
+    ["empty release",[],[],[],true],
+    ["one file",["next"],["next"],["next"],true],
+    ["arbitrary order",["seed","next"],["next","seed"],["reversed","next"],true],
+    ["new approval, same entry",["seed"],["changed"],["changed"],true],
+    ["changed import",["seed"],["seed"],["changed"],false],
+    ["renamed import",["seed"],["seed"],["renamed"],false],
+    ["omitted import",["seed"],["seed"],["missing"],false],
+    ["unexpected import",["seed"],["missing"],["seed"],false],
+    ["duplicate path on both sides",["seed"],["duplicate"],["duplicate"],false],
+    ["unknown migration",["seed"],["unknown"],["unknown"],false],
+    ["no entry file",["seed"],["noEntry"],["noEntry"],false],
+    ["empty files",["seed"],["noFiles"],["noFiles"],false],
+    ["both disagree with ledger",["seed"],["wrongEntry"],["wrongEntry"],false],
+    ["identical copies with different entry",["seed"],["runner"],["swapped"],false],
+    ["uppercase import digest",["seed"],["upper"],["upper"],false],
+    ["duplicate staged id",["seed","next"],["seed","next"],["seed","seed"],false],
+    ["duplicate reviewed id",["seed","next"],["seed","seed"],["seed","next"],false],
+    ["neither covers all migrations",["seed","next"],["seed"],["seed"],false],
+    ["unexpected receipt",[],[],["seed"],false],
+    ["invalid release",["seed","seed"],["seed"],["seed"],false]
+  ]
+}

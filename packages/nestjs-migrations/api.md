@@ -32,6 +32,19 @@ export interface MigrationHost {
 export declare const MIGRATION_HOST: unique symbol;
 /** Table owners implied by the descriptors. A read-only view, never a second list to keep in step. */
 export declare function tableOwners(records: readonly MigrationRecord[]): Readonly<Record<string, string>>;
+/** Files resolved for one migration, relative to its immutable release directory. */
+export interface MigrationInputs {
+  readonly id: string;
+  /** Path of the file whose SHA-256 is recorded in the ledger. */
+  readonly entry: string;
+  /** Include the entry, executable code and every runtime input. */
+  readonly files: readonly {
+    readonly path: string;
+    readonly checksum: string;
+  }[];
+}
+/** Compare a reviewed release with independently measured inputs before loading any migration. */
+export declare function verifyMigrationInputs(records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[]): void;
 /** Pure preflight. Never sort the database history to make it appear compatible. */
 export declare function planMigrations(records: readonly MigrationRecord[], applied: readonly MigrationRecord[]): readonly MigrationRecord[];
 /** For the release operator only. Return the entries newly committed during this run. */
@@ -70,6 +83,19 @@ export interface MigrationHost {
 export declare const MIGRATION_HOST: unique symbol;
 /** Table owners implied by the descriptors. A read-only view, never a second list to keep in step. */
 export declare function tableOwners(records: readonly MigrationRecord[]): Readonly<Record<string, string>>;
+/** Files resolved for one migration, relative to its immutable release directory. */
+export interface MigrationInputs {
+  readonly id: string;
+  /** Path of the file whose SHA-256 is recorded in the ledger. */
+  readonly entry: string;
+  /** Include the entry, executable code and every runtime input. */
+  readonly files: readonly {
+    readonly path: string;
+    readonly checksum: string;
+  }[];
+}
+/** Compare a reviewed release with independently measured inputs before loading any migration. */
+export declare function verifyMigrationInputs(records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[]): void;
 /** Pure preflight. Never sort the database history to make it appear compatible. */
 export declare function planMigrations(records: readonly MigrationRecord[], applied: readonly MigrationRecord[]): readonly MigrationRecord[];
 /** For the release operator only. Return the entries newly committed during this run. */

@@ -150,6 +150,58 @@ function verifiedPrefix(ordered: readonly MigrationRecord[], applied: readonly M
   return history.length;
 }
 
+/** Files resolved for one migration, relative to its immutable release directory. */
+export interface MigrationInputs {
+  readonly id: string;
+  /** Path of the file whose SHA-256 is recorded in the ledger. */
+  readonly entry: string;
+  /** Include the entry, executable code and every runtime input. */
+  readonly files: readonly { readonly path: string; readonly checksum: string }[];
+}
+
+function inventory(records: readonly MigrationRecord[], inputs: readonly MigrationInputs[]) {
+  if (!Array.isArray(inputs) || inputs.length !== records.length) {
+    throw new TypeError('Expected one input set per migration');
+  }
+  const remaining = new Map(records.map(record => [record.id, record.checksum]));
+  const result = new Map<string, { entry: string; files: Map<string, string> }>();
+  for (const { id, entry, files } of inputs) {
+    const expected = remaining.get(id);
+    if (expected === undefined || !Array.isArray(files)) throw new TypeError('Invalid migration input set');
+    remaining.delete(id);
+    const hashes = new Map<string, string>();
+    for (const { path, checksum } of files) {
+      if (typeof path !== 'string' || /[:\\\x00-\x1f\x7f\ud800-\udfff]/u.test(path) ||
+          path.split('/').some(part => !part || part === '.' || part === '..') || hashes.has(path) ||
+          typeof checksum !== 'string' || !/^[a-f0-9]{64}$/.test(checksum)) {
+        throw new TypeError('Invalid input file for migration ' + id);
+      }
+      hashes.set(path, checksum);
+    }
+    if (hashes.get(entry) !== expected) throw new Error('Migration entry mismatch for ' + id);
+    result.set(id, { entry, files: hashes });
+  }
+  return result;
+}
+
+/** Compare a reviewed release with independently measured inputs before loading any migration. */
+export function verifyMigrationInputs(
+  records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[],
+): void {
+  const ordered = registry(records);
+  const approved = inventory(ordered, reviewed);
+  const actual = inventory(ordered, staged);
+  for (const [id, { entry, files }] of approved) {
+    const candidate = actual.get(id)!;
+    if (candidate.entry !== entry || candidate.files.size !== files.size) {
+      throw new Error('Migration input mismatch for ' + id);
+    }
+    for (const [path, checksum] of files) {
+      if (candidate.files.get(path) !== checksum) throw new Error('Migration input mismatch for ' + id);
+    }
+  }
+}
+
 /** Pure preflight. Never sort the database history to make it appear compatible. */
 export function planMigrations(
   records: readonly MigrationRecord[], applied: readonly MigrationRecord[],

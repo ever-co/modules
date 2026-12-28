@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added `verifyMigrationInputs` to check a reviewed release against the files staged for every migration, including imports. Ledger fields stay unchanged.
 - Each migration must declare its tables and a positive mutation budget. The ledger rejects ownership conflicts and changes to either field. Existing descriptors and stored records need both fields before upgrading.
 - Claims use the same 63-byte UTF-8 limit and canonical table order as the Rust ledger.
 
