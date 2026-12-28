@@ -2,6 +2,26 @@
 
 Validate a release against a database ledger before serving traffic. Keep release order independent of module initialization. The [shared examples](../../spec/migrations/README.md) include driver aliases, checksum drift and incomplete history.
 
+Call `verify_migration_inputs` before loading code or acquiring a lease, even for an already applied release. Compare the reviewed inventory with files measured independently from immutable staging. Include the ledger entry file, executable code and every imported code or data file. Hash the raw bytes with SHA-256. Use case-sensitive paths relative to each migration directory with forward slashes. The host owns discovery, hashing and execution from the same verified snapshot. The comparison cannot detect an import omitted from both lists. The runner continues to check the ledger separately.
+
+```rust
+use ever_module_migrations::{MigrationInputFile, MigrationInputs, MigrationRecord, verify_migration_inputs};
+
+let checksum = "a".repeat(64);
+let seed = MigrationRecord::new("seed", "stock", 123, &checksum, &["stock"], Some(120))?;
+let reviewed = MigrationInputs {
+    id: "seed".into(), entry: "seed.sql".into(),
+    files: vec![
+        MigrationInputFile { path: "seed.sql".into(), checksum },
+        MigrationInputFile { path: "units.json".into(), checksum: "b".repeat(64) },
+    ],
+};
+let mut staged = reviewed.clone();
+staged.files[1].checksum = "c".repeat(64);
+assert!(verify_migration_inputs(&[seed], &[reviewed], &[staged]).is_err());
+# Ok::<(),ever_module_migrations::MigrationError>(())
+```
+
 ```rust
 use ever_module_migrations::{MigrationRecord,migration_ledger,plan_migrations,quote_identifier_for};
 
