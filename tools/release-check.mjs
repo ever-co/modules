@@ -51,11 +51,22 @@ export function releasePlan({ units, tags, published, excluded = [] }) {
   const crates = units.filter(unit => unit.kind === 'crate');
   const kitOf = unit => unit.kind === 'crate' ? unit.name : twinOf(unit.name, crates)?.name ?? null;
   const superseded = new Set(excluded.map(entry => entry.name + '@' + entry.version));
+  // An exclusion survives removal from the registry snapshot. Never propose recreating its tag.
+  for (const entry of excluded) {
+    // The shared snapshot can also contain a different workspace's package with the same slug.
+    if (!units.some(unit => unit.kind === 'npm' && unit.name === entry.name)) continue;
+    const twin = twinOf(entry.name, crates);
+    if (twin) superseded.add(twin.name + '@' + entry.version);
+  }
   const publishedOf = name => published
     .filter(record => record.name === name && !superseded.has(name + '@' + record.version))
     .map(record => record.version);
   const lines = [];
   for (const unit of units) {
+    if (superseded.has(unit.name + '@' + unit.version)) {
+      lines.push('HELD ' + unit.name + ' ' + unit.version + ': superseded publication, choose a new version');
+      continue;
+    }
     const kit = kitOf(unit);
     const tagged = kit ? tags.filter(tag => tag.kit === kit).map(tag => tag.version) : [];
     const releases = publishedOf(unit.name);
