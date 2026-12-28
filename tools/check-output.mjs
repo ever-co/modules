@@ -21,7 +21,10 @@ export function checkOutput(pkg, layers, files) {
   const built = new Set(files.map(([file]) => './dist/' + portable(file)));
   const entry = pkg.exports?.['.'];
   const sync = entry?.['module-sync'];
-  if (sync && (sync.default !== entry.import?.default || sync.types !== entry.import?.types)) {
+  // A direct module-sync target uses the adjacent ESM declaration.
+  if (sync !== undefined && (typeof sync === 'string'
+    ? sync !== entry.import?.default
+    : sync?.default !== entry.import?.default || sync?.types !== entry.import?.types)) {
     errors.push(pkg.name + ': module-sync must select the import entry and types');
   }
   for (const [condition, js, types] of [

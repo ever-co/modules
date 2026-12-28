@@ -34,6 +34,8 @@ test.each(files.map(([file]) => file))('requires the built root file %s', file =
 test('checks the module-sync condition without making it mandatory', () => {
   const withSync = sync => ({ ...kit, exports: { '.': { ...entry, 'module-sync': sync } } });
   expect(checkOutput(withSync(esm), layers, files)).toEqual([]);
+  expect(checkOutput(withSync(esm.default), layers, files)).toEqual([]);
+  expect(checkOutput(withSync(cjs.default), layers, files)).toContainEqual(expect.stringContaining('module-sync'));
   expect(checkOutput(withSync(cjs), layers, files)).toContainEqual(expect.stringContaining('module-sync'));
   const swapped = { ...kit, exports: { '.': { import: esm, require: esm } } };
   expect(checkOutput(swapped, layers, files)).toHaveLength(2);
