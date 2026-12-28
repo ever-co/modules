@@ -7,6 +7,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::future::Future;
 
+mod inputs;
+pub use inputs::{
+    MigrationInputError, MigrationInputFile, MigrationInputs, verify_migration_inputs,
+};
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MigrationError {
     UnsupportedDriver,
@@ -165,6 +170,13 @@ pub struct MigrationRecord {
     budget: u64,
 }
 
+fn valid_digest(checksum: &str) -> bool {
+    checksum.len() == 64
+        && checksum
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 impl MigrationRecord {
     ///
     /// `tables` is the claim: every table this migration touches, and therefore every table its
@@ -191,14 +203,10 @@ impl MigrationRecord {
                         .bytes()
                         .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
             });
-        let valid_digest = checksum.len() == 64
-            && checksum
-                .bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
         if !valid_id
             || !valid_owner
             || !(1..=9_007_199_254_740_991).contains(&timestamp)
-            || !valid_digest
+            || !valid_digest(checksum)
         {
             return Err(MigrationError::InvalidRecord);
         }
