@@ -94,6 +94,68 @@ async fn aborting_a_callback_releases_the_same_connection() -> Result<()> {
 }
 
 #[tokio::test]
+async fn cancelling_a_queued_clone_keeps_the_next_writer_in_line() -> Result<()> {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::task::{Context, Wake, Waker};
+
+    struct Signal(AtomicBool);
+    impl Wake for Signal {
+        fn wake(self: Arc<Self>) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+
+    // A one-connection pool would serialize callers even without the host queue.
+    let mut options = ConnectOptions::new("sqlite::memory:");
+    options
+        .min_connections(2)
+        .max_connections(2)
+        .sqlx_logging(false);
+    let db = Database::connect(options).await?;
+    let pool = db.get_sqlite_connection_pool().clone();
+    let host = Host::new(db);
+    let who = sample("t", Some("west"))?;
+    let (entered, ready) = tokio::sync::oneshot::channel();
+    let (release, hold) = tokio::sync::oneshot::channel();
+    let (writer, actor) = (host.clone(), who.clone());
+    let active = tokio::spawn(async move {
+        writer
+            .transaction(&actor, async move |_| {
+                entered.send(()).map_err(|()| Error::Aborted)?;
+                hold.await.map_err(|_| Error::Aborted)
+            })
+            .await
+    });
+    ready.await?;
+    assert_eq!(pool.num_idle(), 1);
+
+    // Poll each future once so both waiters are registered before cancelling the first.
+    let second = host.clone();
+    let mut cancelled = Box::pin(second.transaction(&who, async |_| Ok(())));
+    let mut next = Box::pin(host.transaction(&who, async |_| Ok(42)));
+    let signal = Arc::new(Signal(AtomicBool::new(false)));
+    let waker = Waker::from(signal.clone());
+    let mut cx = Context::from_waker(&waker);
+    assert!(
+        cancelled
+            .as_mut()
+            .poll(&mut Context::from_waker(Waker::noop()))
+            .is_pending()
+    );
+    assert!(next.as_mut().poll(&mut cx).is_pending());
+    drop(cancelled);
+    assert_eq!(pool.num_idle(), 1);
+    assert!(!signal.0.load(Ordering::SeqCst));
+
+    release.send(()).map_err(|()| Error::Aborted)?;
+    active.await??;
+    assert!(signal.0.load(Ordering::SeqCst));
+    assert_eq!(next.await?, 42);
+    Ok(())
+}
+
+#[tokio::test]
 async fn independent_scopes_and_branches() -> Result<()> {
     let db = fixture().await?;
     let host = Host::new(db);
