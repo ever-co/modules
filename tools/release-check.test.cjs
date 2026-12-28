@@ -38,7 +38,7 @@ test('a manifest version with no tag and no publication names the tag and the pu
   ]);
 });
 
-test('a superseded publication is never the release a plan can reuse', () => {
+test('a superseded publication and its crate twin cannot be released again', () => {
   const lines = releasePlan({
     units: [npm('@ever-co/money', '0.1.0'), crate('ever-money', '0.1.0')],
     tags: [tag('ever-money', '0.1.1')],
@@ -46,13 +46,35 @@ test('a superseded publication is never the release a plan can reuse', () => {
     excluded: [{ name: '@ever-co/money', version: '0.1.0' }],
   });
   expect(lines).toEqual([
-    'WOULD TAG ever-money-v0.1.0 on the commit that carries @ever-co/money 0.1.0',
-    'WOULD PUBLISH @ever-co/money 0.1.0 with pnpm release:private, after ever-money-v0.1.0 exists ' +
-      '(published: 0.1.1; tags: 0.1.1)',
-    'WOULD TAG ever-money-v0.1.0 on the commit that carries ever-money 0.1.0',
-    'HELD ever-money 0.1.0: nothing is published to crates.io before the public launch; users depend on ' +
-      'the crate by git tag',
+    'HELD @ever-co/money 0.1.0: superseded publication, choose a new version',
+    'HELD ever-money 0.1.0: superseded publication, choose a new version',
   ]);
+});
+
+test('an exclusion alone holds only the exact version, even when its tag still exists', () => {
+  const lines = releasePlan({
+    units: [npm('@ever-co/a-nestjs', '0.1.1'), crate('ever-module-a', '0.1.1'),
+      npm('@ever-co/b', '0.1.1'), npm('@ever-co/c', '0.1.2')],
+    tags: [tag('ever-module-a', '0.1.1')],
+    published: [],
+    excluded: [{ name: '@ever-co/a-nestjs', version: '0.1.1' }, { name: '@ever-co/c', version: '0.1.1' }],
+  });
+  expect(lines).toEqual([
+    expect.stringMatching(/^HELD @ever-co\/a-nestjs 0\.1\.1:/),
+    expect.stringMatching(/^HELD ever-module-a 0\.1\.1:/),
+    expect.stringMatching(/^WOULD PUBLISH @ever-co\/b 0\.1\.1 /),
+    expect.stringMatching(/^WOULD PUBLISH @ever-co\/c 0\.1\.2 /),
+  ]);
+});
+
+test('a different package in the shared snapshot cannot retire a local crate by slug', () => {
+  const lines = releasePlan({
+    units: [npm('@ever-co/a-nestjs', '0.1.1'), crate('ever-module-a', '0.1.1')],
+    tags: [tag('ever-module-a', '0.1.1')],
+    published: [publication('@ever-co/a-nestjs', '0.1.1')],
+    excluded: [{ name: '@ever-co/a', version: '0.1.1' }],
+  });
+  expect(lines.map(line => line.split(' ')[0])).toEqual(['NOTHING', 'NOTHING']);
 });
 
 test('a package with no crate twin releases from the published set alone', () => {
