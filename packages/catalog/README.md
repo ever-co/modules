@@ -44,3 +44,26 @@ A product command patches the named channels. A variant command replaces its ful
 - A `CatalogError` exposes a stable `code`. Policy denial, missing subjects or channels, conflicting revisions and invalid host results are distinct. Primitive and persistence errors propagate to the caller. On conflict, reload and reconcile the requested change.
 
 See the [publication contract](../../spec/catalog/README.md) for the transaction and isolation cases.
+
+## Read variant prices and costs (unreleased)
+
+Register `CatalogPriceModule` separately from publication commands. Inject `CatalogPriceReader` into a trusted pricing service. The reader returns internal cost data. Keep those fields out of public responses.
+
+```ts
+import { CatalogPriceModule, type CatalogPriceOptions } from '@ever-co/catalog-nestjs';
+
+export function pricingInputs(options: CatalogPriceOptions) {
+  return CatalogPriceModule.forRoot(options);
+}
+```
+
+Supply the transaction host, an access policy and a store with `loadPrices(unit, variantIds)`. Use `forRootAsync({ imports, inject, useFactory })` when these come from other providers. Map `catalog.prices.view`, `catalog.costs.view` and `catalog.enabled` explicitly. Publication access alone grants no price or cost access.
+
+```ts
+const rows = await reader.read(context, ['blue', 'green', 'blue'], unit);
+const prices = new Map(rows.map(row => [row.variantId, row]));
+```
+
+The optional third argument joins the caller's active unit on the same host. Omit it for a standalone read. Supply a context with both tenant and organization. The store must scope each joined table to both IDs and return at most one row per requested key. Check exact string membership after retrieval when the database may compare or return IDs differently. Project amounts as exact decimal strings and use null for unavailable values or currencies.
+
+The reader checks scope and membership, takes a frozen copy of the fields and returns matches in first request order. A missing row stays absent. Zero remains a price. The caller decides when to read again, whether the same snapshot must cover several reads and how to interpret the amounts. A price says nothing about whether an item is listed for sale.
