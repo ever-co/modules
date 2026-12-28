@@ -20,7 +20,7 @@ export function layerOf(pkg) {
   return tags[0].slice(6);
 }
 
-export function checkPackage(pkg, imports, known) {
+export function checkPackage(pkg, imports, known, { checkUnused = true } = {}) {
   const diagnostics = [];
   const fail = message => diagnostics.push(pkg.name + ': ' + message);
   const layer = layerOf(pkg);
@@ -71,6 +71,8 @@ export function checkPackage(pkg, imports, known) {
       fail('MikroORM core must be an optional peer');
     } else used.add(core);
   }
-  for (const dep of declared) if (!used.has(dep)) fail('unused dependency ' + dep);
+  if (checkUnused) {
+    for (const dep of declared) if (!used.has(dep)) fail('unused dependency ' + dep);
+  }
   return diagnostics;
 }
