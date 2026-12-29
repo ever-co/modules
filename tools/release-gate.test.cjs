@@ -317,6 +317,7 @@ test('a snapshot or an expect input that cannot be verified is refused', () => {
   expect(parseSnapshot(JSON.stringify({ publications: [good] }), 'snapshot.json'))
     .toEqual({ publications: [good], excluded: [] });
   for (const edit of [{ version: '^0.1.1' }, { integrity: undefined }, { integrity: 'md5-nope' },
+    { version: [good.version] }, { integrity: [good.integrity] }, { source: { ...good.source, commit: [good.source.commit] } },
     { source: { repo: 'primitives', commit: 'not-a-commit' } }, { name: 'money' }]) {
     expect(() => parseSnapshot(JSON.stringify({ publications: [{ ...good, ...edit }] }), 'snapshot.json'))
       .toThrow(/malformed publication/);
@@ -327,6 +328,9 @@ test('a snapshot or an expect input that cannot be verified is refused', () => {
   expect(() => parseSnapshot(JSON.stringify({ publications: [good], excluded: ['money@0.1.0'] }), 'snapshot.json'))
     .toThrow(/malformed excluded version/);
   const withExcluded = JSON.stringify({ publications: [good], excluded: ['@ever-co/money@0.1.0'] });
+  const invalid = { name: good.name, version: [good.version] };
+  expect(() => parseSnapshot(JSON.stringify({ publications: [good], excluded: [invalid] }), 'snapshot.json'))
+    .toThrow(/malformed excluded version/);
   expect(parseSnapshot(withExcluded, 'snapshot.json'))
     .toEqual({ publications: [good], excluded: [{ name: '@ever-co/money', version: '0.1.0' }] });
   expect(() => parseSnapshot('{', 'snapshot.json')).toThrow(/readable JSON/);

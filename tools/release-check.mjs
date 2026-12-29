@@ -8,12 +8,15 @@
 //   pack    the archive each unit would ship, with its file list and version
 //           (`npm pack --dry-run`, `cargo package --no-verify --allow-dirty --list`);
 //   plan    the tag and the publication each release would still need.
+// In a separate mode, compare supplied pnpm archives to the recorded digests without running a packer.
 // No archive is written, nothing is uploaded, and no credential is read.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { chdir } from 'node:process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { parseCargo, parseSnapshot, releaseTags, twinOf } from './release-gate.mjs';
 import { packages } from './workspace.mjs';
 
@@ -111,23 +114,64 @@ export function pack(unit) {
   return { unit, file: unit.name + '-' + unit.version + '.crate', files };
 }
 
-export function main(argv) {
-  const args = [...argv];
-  const flag = name => {
-    const index = args.indexOf(name);
-    if (index === -1) return null;
-    return args.splice(index, 2)[1];
-  };
-  const repo = flag('--repo') ?? '.';
-  const published = flag('--published') ?? defaultPublished();
-  const skipPack = args.includes('--skip-pack');
-  chdir(repo);
+// npm's dry run can leave workspace ranges unresolved. Compare the actual pnpm output byte for byte.
+function verifyArchives(directory, entries, snapshot) {
+  if (!statSync(directory).isDirectory()) throw new Error('Expected an archive directory');
+  let matched = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const { name, version } of entries) {
+    if (typeof name !== 'string' || typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
+      throw new Error('Invalid archive identity for ' + name);
+    }
+    const id = name + '@' + version;
+    const sameVersion = entry => entry.name === name && entry.version === version;
+    const records = snapshot.publications.filter(sameVersion);
+    const excluded = snapshot.excluded.some(sameVersion);
+    if (excluded || !records.length) {
+      skipped += 1;
+      console.log('ARCHIVE SKIP ' + id + (excluded ? ' (superseded)' : ' (unrecorded)'));
+      continue;
+    }
+    const file = name.slice(1).replace('/', '-') + '-' + version + '.tgz';
+    const path = join(directory, file);
+    try {
+      if (records.length !== 1) throw new Error('duplicate publication records');
+      if (!lstatSync(path).isFile()) throw new Error('expected a regular file');
+      const { integrity } = records[0];
+      const algorithm = integrity.split('-')[0];
+      const digest = createHash(algorithm).update(readFileSync(path)).digest('base64');
+      if (algorithm + '-' + digest !== integrity) throw new Error('integrity mismatch');
+      matched += 1;
+      console.log('ARCHIVE MATCH ' + id);
+    } catch (error) {
+      failed += 1;
+      console.error('ARCHIVE FAIL ' + id + ' (' + file + '): ' + (error.code ?? error.message));
+    }
+  }
+  console.log('archive check: ' + matched + ' matched, ' + failed + ' failed, ' + skipped + ' skipped.');
+  if (!matched && !failed) console.error('No eligible recorded versions to verify.');
+  return failed || !matched ? 1 : 0;
+}
 
+export function main(argv) {
+  let skipPack;
   let snapshot;
   let tags;
   let all;
   try {
+    const { values, tokens } = parseArgs({ args: argv, tokens: true, options: {
+      repo: { type: 'string' }, published: { type: 'string' },
+      'skip-pack': { type: 'boolean' }, 'verify-archives': { type: 'string' },
+    } });
+    const flags = tokens.filter(token => token.kind === 'option');
+    if (flags.length !== Object.keys(values).length) throw new Error('Duplicate release check option');
+    if (Object.values(values).includes('')) throw new Error('Expected a non-empty path');
+    skipPack = values['skip-pack'];
+    const published = values.published ?? defaultPublished();
+    chdir(values.repo ?? '.');
     snapshot = parseSnapshot(readFileSync(published, 'utf8'), published);
+    if (values['verify-archives']) return verifyArchives(values['verify-archives'], packages(), snapshot);
     tags = releaseTags('.');
     all = units();
   } catch (error) {
@@ -148,6 +192,7 @@ export function main(argv) {
         packed.files.length + ' files: ' + packed.files.join(', ') + ')');
     }
   }
+  console.log('Version plan only. Use --verify-archives <directory> to compare pnpm archives with recorded digests.');
   for (const line of releasePlan({ units: all, tags, published: snapshot.publications, excluded: snapshot.excluded })) {
     console.log(line);
   }
