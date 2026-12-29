@@ -10,6 +10,12 @@ Compare committed rows in execution order with the start of the release, includi
 
 Quote one physical identifier at a time. Reject unrecognized drivers, empty names, surrounding ECMAScript whitespace, dots and ASCII control characters. Double embedded delimiter characters. MySQL and MariaDB use backticks. PostgreSQL and SQLite use double quotes.
 
+## Checked execution
+
+The release operator supplies the descriptors, reviewed inventory, independently measured staged inventory and a host. The checked runners (`runVerifiedMigrations` and `run_verified_migrations`) validate the whole plan and both inventories before requesting a lock. An invalid release or a changed import stops the call before any host interaction, including on an already applied release. The [input cases](vectors/inputs.json) exercise both standalone verification and checked execution.
+
+With valid inputs, run the same validated plan under one exclusive lease. Read the actual journal inside the lease, including for empty or completed releases. Apply only the remaining suffix in the established order and verify each commit. Return only newly committed records. On failure release the lease and propagate the error. A later call repeats all checks. Keep the staged files immutable until the call finishes.
+
 ## Files used by a migration
 
 Call the input check on the whole release before loading code, even when resuming an existing ledger. Each migration ID has exactly one reviewed file list and one independently measured list from the staged release. Each list names the entry whose lowercase SHA-256 matches the historical descriptor. It includes that file and every executable or data file the migration reads, directly or indirectly. The selected entry must match in both lists even when two files have equal bytes.

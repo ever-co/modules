@@ -339,7 +339,52 @@ pub async fn run_migrations(
     host: &mut impl MigrationHost,
     records: &[MigrationRecord],
 ) -> Result<Vec<MigrationRecord>, MigrationError> {
-    let mut plan = ordered(records)?;
+    execute_plan(host, ordered(records)?).await
+}
+
+/// Report whether a checked run stopped before acquisition or in the locked runner.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum MigrationRunError {
+    Preflight(MigrationInputError),
+    Execution(MigrationError),
+}
+
+impl fmt::Display for MigrationRunError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Preflight(error) => write!(out, "migration preflight failed: {error}"),
+            Self::Execution(error) => write!(out, "migration execution failed: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for MigrationRunError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Preflight(error) => Some(error),
+            Self::Execution(error) => Some(error),
+        }
+    }
+}
+
+/// Check every input before acquiring the lease, then run that same plan from immutable staging.
+pub async fn run_verified_migrations(
+    host: &mut impl MigrationHost,
+    records: &[MigrationRecord],
+    reviewed: &[MigrationInputs],
+    staged: &[MigrationInputs],
+) -> Result<Vec<MigrationRecord>, MigrationRunError> {
+    let plan =
+        inputs::verified_plan(records, reviewed, staged).map_err(MigrationRunError::Preflight)?;
+    execute_plan(host, plan)
+        .await
+        .map_err(MigrationRunError::Execution)
+}
+
+async fn execute_plan(
+    host: &mut impl MigrationHost,
+    mut plan: Vec<MigrationRecord>,
+) -> Result<Vec<MigrationRecord>, MigrationError> {
     let mut lease = host.acquire().await?;
     let start = verified_prefix(&plan, &lease.applied().await?)?;
     for (index, record) in plan.iter().enumerate().skip(start) {

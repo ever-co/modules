@@ -2,8 +2,9 @@
 // Copyright 2026 Ever Co. LTD
 
 use ever_module_migrations::{
-    MigrationError, MigrationHost, MigrationLedger, MigrationRecord, MigrationSession,
-    migration_ledger, plan_migrations, quote_identifier_for, run_migrations,
+    MigrationError, MigrationHost, MigrationInputFile, MigrationInputs, MigrationLedger,
+    MigrationRecord, MigrationRunError, MigrationSession, migration_ledger, plan_migrations,
+    quote_identifier_for, run_migrations, run_verified_migrations,
 };
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -411,6 +412,36 @@ async fn failed_verification_stops_without_retry() -> TestResult {
         assert_eq!(run_migrations(&mut host, &release).await, Err(expected));
         assert_eq!((host.locks, host.writes, host.locked), (1, 1, false));
     }
+    Ok(())
+}
+
+#[tokio::test]
+async fn verified_run_checks_every_commit_and_releases_the_lease_on_failure() -> TestResult {
+    let release = [record("b")?, record("a")?];
+    let inputs = release.each_ref().map(|row| MigrationInputs {
+        id: row.id().to_owned(),
+        entry: "schema.sql".into(),
+        files: vec![MigrationInputFile {
+            path: "schema.sql".into(),
+            checksum: row.checksum().to_owned(),
+        }],
+    });
+    let mut host = Host {
+        history: vec![record("a")?],
+        fault: Some(Fault::NoCommit),
+        ..Host::default()
+    };
+    assert_eq!(
+        run_verified_migrations(&mut host, &release, &inputs, &inputs).await,
+        Err(MigrationRunError::Execution(
+            MigrationError::UnexpectedCommit
+        ))
+    );
+    assert_eq!(
+        (host.reads, host.writes, host.locks, host.locked),
+        (2, 1, 1, false)
+    );
+    assert_eq!(host.history, [record("a")?]);
     Ok(())
 }
 

@@ -49,6 +49,8 @@ export declare function verifyMigrationInputs(records: readonly MigrationRecord[
 export declare function planMigrations(records: readonly MigrationRecord[], applied: readonly MigrationRecord[]): readonly MigrationRecord[];
 /** For the release operator only. Return the entries newly committed during this run. */
 export declare function runMigrations(records: readonly MigrationRecord[], host: MigrationHost): Promise<readonly MigrationRecord[]>;
+/** Check every input before acquiring the lock, then run that same plan from immutable staging. */
+export declare function runVerifiedMigrations(records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[], host: MigrationHost): Promise<readonly MigrationRecord[]>;
 ```
 
 ## dist/index.d.ts
@@ -100,4 +102,6 @@ export declare function verifyMigrationInputs(records: readonly MigrationRecord[
 export declare function planMigrations(records: readonly MigrationRecord[], applied: readonly MigrationRecord[]): readonly MigrationRecord[];
 /** For the release operator only. Return the entries newly committed during this run. */
 export declare function runMigrations(records: readonly MigrationRecord[], host: MigrationHost): Promise<readonly MigrationRecord[]>;
+/** Check every input before acquiring the lock, then run that same plan from immutable staging. */
+export declare function runVerifiedMigrations(records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[], host: MigrationHost): Promise<readonly MigrationRecord[]>;
 ```
