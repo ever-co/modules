@@ -1,6 +1,6 @@
 {
   "name": "@ever-co/app-sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Verify identities, require roles and call gateway models from a worker",
   "license": "Apache-2.0",
   "repository": {
@@ -11,6 +11,7 @@
   "type": "module",
   "sideEffects": false,
   "files": [
+    "agents",
     "dist",
     "CHANGELOG.md",
     "api.md"

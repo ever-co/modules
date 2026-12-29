@@ -1,6 +1,12 @@
 # @ever-co/app-sdk
 
-Use a gateway identity and request model answers in a worker. The SDK reads the private `EVER` binding and deployment settings supplied by the host. It checks signatures with [@ever-co/app-token](https://github.com/ever-co/primitives/tree/develop/packages/app-token) and Web Crypto.
+Use a gateway identity and request model answers in a worker. The SDK reads the private `EVER` binding and deployment settings supplied by the host. It checks signatures with `@ever-co/app-token` and Web Crypto.
+
+## Guidance for coding agents
+
+Start with the [authoring guide](agents/authoring.md) in the installed package. A project with a local dependency can point its `AGENTS.md` to `node_modules/@ever-co/app-sdk/agents/authoring.md`. The first line names the SDK version. After an upgrade, reopen the guide from the installed package and check that its version matches the package manifest.
+
+The [build prompt](agents/build.md) covers a local preview. The [setup prompt](agents/setup.md) separates preparation from decisions that require a person.
 
 ## A worker with one protected route
 
