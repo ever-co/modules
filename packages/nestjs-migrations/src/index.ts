@@ -188,6 +188,12 @@ function inventory(records: readonly MigrationRecord[], inputs: readonly Migrati
 export function verifyMigrationInputs(
   records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[],
 ): void {
+  verifiedPlan(records, reviewed, staged);
+}
+
+function verifiedPlan(
+  records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[],
+): readonly MigrationRecord[] {
   const ordered = registry(records);
   const approved = inventory(ordered, reviewed);
   const actual = inventory(ordered, staged);
@@ -200,6 +206,7 @@ export function verifyMigrationInputs(
       if (candidate.files.get(path) !== checksum) throw new Error('Migration input mismatch for ' + id);
     }
   }
+  return ordered;
 }
 
 /** Pure preflight. Never sort the database history to make it appear compatible. */
@@ -214,7 +221,20 @@ export function planMigrations(
 export async function runMigrations(
   records: readonly MigrationRecord[], host: MigrationHost,
 ): Promise<readonly MigrationRecord[]> {
-  const ordered = registry(records);
+  return executePlan(registry(records), host);
+}
+
+/** Check every input before acquiring the lock, then run that same plan from immutable staging. */
+export async function runVerifiedMigrations(
+  records: readonly MigrationRecord[], reviewed: readonly MigrationInputs[], staged: readonly MigrationInputs[],
+  host: MigrationHost,
+): Promise<readonly MigrationRecord[]> {
+  return executePlan(verifiedPlan(records, reviewed, staged), host);
+}
+
+function executePlan(
+  ordered: readonly MigrationRecord[], host: MigrationHost,
+): Promise<readonly MigrationRecord[]> {
   return host.withLock(async session => {
     const start = verifiedPrefix(ordered, await session.applied());
     const pending = Object.freeze(ordered.slice(start));

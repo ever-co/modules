@@ -2,7 +2,8 @@
 // Copyright 2026 Ever Co. LTD
 
 use ever_module_migrations::{
-    MigrationInputError, MigrationInputFile, MigrationInputs, MigrationRecord,
+    MigrationError, MigrationHost, MigrationInputError, MigrationInputFile, MigrationInputs,
+    MigrationRecord, MigrationRunError, MigrationSession, run_verified_migrations,
     verify_migration_inputs,
 };
 use serde::Deserialize;
@@ -50,8 +51,34 @@ struct Vectors {
     cases: Vec<Case>,
 }
 
-#[test]
-fn shared_input_checks() -> Result<(), Box<dyn std::error::Error>> {
+#[derive(Default)]
+struct Journal {
+    locks: usize,
+    rows: Vec<MigrationRecord>,
+}
+
+impl MigrationHost for Journal {
+    type Session<'a> = &'a mut Journal;
+
+    async fn acquire(&mut self) -> Result<Self::Session<'_>, MigrationError> {
+        self.locks += 1;
+        Ok(self)
+    }
+}
+
+impl MigrationSession for &mut Journal {
+    async fn applied(&mut self) -> Result<Vec<MigrationRecord>, MigrationError> {
+        Ok(self.rows.clone())
+    }
+
+    async fn apply_and_record(&mut self, row: &MigrationRecord) -> Result<(), MigrationError> {
+        self.rows.push(row.clone());
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn shared_input_checks() -> Result<(), Box<dyn std::error::Error>> {
     let vectors: Vectors =
         serde_json::from_str(include_str!("../../../spec/migrations/vectors/inputs.json"))?;
     let mut records = BTreeMap::new();
@@ -72,8 +99,24 @@ fn shared_input_checks() -> Result<(), Box<dyn std::error::Error>> {
         |keys: &[String]| -> Vec<_> { keys.iter().map(|k| vectors.inputs[k].expand()).collect() };
     for Case(name, release, approved, staged, ok) in vectors.cases {
         let plan: Vec<_> = release.iter().map(|k| records[k].clone()).collect();
-        let verdict = verify_migration_inputs(&plan, &expand(&approved), &expand(&staged));
+        let reviewed = expand(&approved);
+        let measured = expand(&staged);
+        let verdict = verify_migration_inputs(&plan, &reviewed, &measured);
         assert_eq!(verdict.is_ok(), ok, "{name}: {verdict:?}");
+        let mut host = Journal::default();
+        let run = run_verified_migrations(&mut host, &plan, &reviewed, &measured).await;
+        match verdict {
+            Ok(()) => {
+                assert_eq!(run?, plan, "{name}");
+                assert_eq!(host.rows, plan, "{name}");
+                assert_eq!(host.locks, 1, "{name}");
+            }
+            Err(error) => {
+                assert_eq!(run, Err(MigrationRunError::Preflight(error)), "{name}");
+                assert_eq!(host.locks, 0, "{name}");
+                assert!(host.rows.is_empty(), "{name}");
+            }
+        }
     }
     let seed = std::slice::from_ref(&records["seed"]);
     for path in vectors.invalid_paths {
@@ -90,6 +133,37 @@ fn shared_input_checks() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(
         verify_migration_inputs(seed, &reviewed, &staged),
         Err(MigrationInputError::Mismatch { id: "Seed".into() })
+    );
+    let plan = [records["next"].clone(), records["seed"].clone()];
+    let inputs = [
+        vectors.inputs["seed"].expand(),
+        vectors.inputs["next"].expand(),
+    ];
+    let drift = [vectors.inputs["changed"].expand(), inputs[1].clone()];
+    let mut host = Journal {
+        rows: seed.to_vec(),
+        ..Journal::default()
+    };
+    assert!(matches!(
+        run_verified_migrations(&mut host, &plan, &inputs, &drift).await,
+        Err(MigrationRunError::Preflight(
+            MigrationInputError::Mismatch { .. }
+        ))
+    ));
+    assert_eq!(host.locks, 0);
+    assert_eq!(
+        run_verified_migrations(&mut host, &plan, &inputs, &inputs).await?,
+        [records["next"].clone()]
+    );
+    assert!(
+        run_verified_migrations(&mut host, &plan, &inputs, &inputs)
+            .await?
+            .is_empty()
+    );
+    assert_eq!(host.locks, 2);
+    assert_eq!(
+        host.rows,
+        [records["seed"].clone(), records["next"].clone()]
     );
     Ok(())
 }

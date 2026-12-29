@@ -95,6 +95,14 @@ pub fn verify_migration_inputs(
     reviewed: &[MigrationInputs],
     staged: &[MigrationInputs],
 ) -> Result<(), MigrationInputError> {
+    verified_plan(records, reviewed, staged).map(|_| ())
+}
+
+pub(super) fn verified_plan(
+    records: &[MigrationRecord],
+    reviewed: &[MigrationInputs],
+    staged: &[MigrationInputs],
+) -> Result<Vec<MigrationRecord>, MigrationInputError> {
     let plan = ordered(records).map_err(MigrationInputError::Plan)?;
     if reviewed.len() != plan.len() || staged.len() != plan.len() {
         return Err(MigrationInputError::InvalidSet);
@@ -109,5 +117,5 @@ pub fn verify_migration_inputs(
             return Err(MigrationInputError::Mismatch { id: id.into() });
         }
     }
-    Ok(())
+    Ok(plan)
 }
