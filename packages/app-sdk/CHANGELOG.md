@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- List model classes and request chat completions from a worker’s private gateway binding.
+- Return streaming answers as Fetch responses and expose tool calls as data.
+- Report model refusals, spending limits and provider failures through `AppError`.
+
 ## 0.1.0
 
 - Check worker configuration and verify request identities through the private gateway binding.

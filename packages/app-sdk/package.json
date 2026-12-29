@@ -1,7 +1,7 @@
 {
   "name": "@ever-co/app-sdk",
-  "version": "0.1.0",
-  "description": "Verify gateway identities and require app roles in a worker",
+  "version": "0.1.1",
+  "description": "Verify identities, require roles and call gateway models from a worker",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

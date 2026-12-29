@@ -3,15 +3,26 @@
 import { verifyAppIdentity, type AppIdentity } from '@ever-co/app-token';
 import { readAppConfig, type AppBindings, type AppConfig } from './config.js';
 import { AppError } from './error.js';
+import { createModelClient, type ModelClient } from './models.js';
 
 export type { AppIdentity };
 export { readAppConfig, type AppBindings, type AppConfig } from './config.js';
 export { AppError, type AppErrorCode } from './error.js';
+export type {
+  ChatCompletion,
+  ChatInput,
+  ChatMessage,
+  ChatTool,
+  ModelClient,
+  ModelList,
+  ToolCall,
+} from './models.js';
 
 export interface App {
   readonly config: AppConfig;
   identity(request: Request): Promise<AppIdentity>;
   requireRole(request: Request, role: string): Promise<AppIdentity>;
+  ai(request: Request): ModelClient;
 }
 
 export interface AppContext {
@@ -33,6 +44,7 @@ export function createApp(env: AppBindings): App {
   const { gatewayUrl: issuer, appId, environment } = config;
   const scope = { issuer, appId, environment };
   const binding = env.EVER;
+  const appToken = env.EVER_APP_TOKEN;
   let cache: { keys: unknown; readAt: number; expires: number } | undefined;
 
   async function load(request: Request, refresh: boolean): Promise<unknown> {
@@ -57,7 +69,7 @@ export function createApp(env: AppBindings): App {
     }
   }
 
-  async function identity(request: Request): Promise<AppIdentity> {
+  async function authenticate(request: Request) {
     const token = request.headers.get('X-Ever-Identity');
     if (!token) throw new AppError('sign_in_required', request, issuer);
     const verify = async (refresh: boolean) => {
@@ -69,7 +81,11 @@ export function createApp(env: AppBindings): App {
     if (!check.ok || check.identity.exp <= Math.floor(Date.now() / 1000)) {
       throw new AppError('sign_in_required', request, issuer);
     }
-    return check.identity;
+    return { caller: check.identity, token };
+  }
+
+  async function identity(request: Request): Promise<AppIdentity> {
+    return (await authenticate(request)).caller;
   }
 
   async function requireRole(request: Request, role: string): Promise<AppIdentity> {
@@ -78,7 +94,11 @@ export function createApp(env: AppBindings): App {
     return caller;
   }
 
-  return Object.freeze({ config, identity, requireRole });
+  function ai(request: Request): ModelClient {
+    return createModelClient(config, binding, appToken, request, () => authenticate(request));
+  }
+
+  return Object.freeze({ config, identity, requireRole, ai });
 }
 
 /** Wrap a worker fetch handler. Public routes can have a verified visitor with kind 'nobody'. */

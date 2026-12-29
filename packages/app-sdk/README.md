@@ -1,6 +1,6 @@
 # @ever-co/app-sdk
 
-Use a gateway identity in a worker. The SDK reads the private `EVER` binding and deployment settings supplied by the host. It checks signatures with [@ever-co/app-token](https://github.com/ever-co/primitives/tree/develop/packages/app-token) and Web Crypto.
+Use a gateway identity and request model answers in a worker. The SDK reads the private `EVER` binding and deployment settings supplied by the host. It checks signatures with [@ever-co/app-token](https://github.com/ever-co/primitives/tree/develop/packages/app-token) and Web Crypto.
 
 ## A worker with one protected route
 
@@ -54,8 +54,56 @@ export default {
 | `no_access` | 403 | Request the missing role from the app owner. |
 | `app_not_ready` | 503 | Check deployment settings and the private binding. |
 | `gateway_unavailable` | 503 | Retry after the interval in `Retry-After`. |
+| `invalid_request` | 400 | Check the model, message format and body size. |
+| `not_granted` | 403 | Check the declared model classes and grants. |
+| `approval_needed` | 403 | Request workspace approval. |
+| `limit_reached` | 402 | Check the spending allowance and reset time. |
+| `rate_limited` | 429 | Wait before making another request. |
+| `provider_error` | 502 | Check model availability before trying again. |
+| `not_configured` | 503 | Check the deployment’s model settings and service binding. |
 
 An `AppError` includes `code`, `status`, `help`, `retryable`, and the request ID and gateway home URL when available as `requestId` and `fixUrl`.
+
+## Ask a model
+
+Declare the classes your app needs under `spec.ai`. For example, a local development worker can declare this class.
+
+```yaml
+ai:
+  classes:
+    - name: chat
+      purpose: Respond to a question in the notes editor
+```
+
+In the worker, use `app.ai(request)` to scope model calls to the current request. This example lists available classes on `/models`, streams on `/stream` and returns a regular chat completion on other paths.
+
+```ts
+import { withApp, type ChatInput } from '@ever-co/app-sdk'
+
+export default {
+  fetch: withApp(async (request, { app }) => {
+    await app.requireRole(request, 'user')
+    const ai = app.ai(request)
+    const path = new URL(request.url).pathname
+    if (path === '/models') return Response.json(await ai.models.list())
+    const input = {
+      model: 'chat',
+      messages: [{ role: 'user', content: 'Hello' }],
+    } satisfies ChatInput
+    if (path === '/stream') {
+      return ai.chat.completions.create({ ...input, stream: true })
+    }
+    const answer = await ai.chat.completions.create(input)
+    return Response.json(answer)
+  }),
+}
+```
+
+Each call verifies the original signed identity. The SDK sends it to the private binding along with the deployment’s app token on hosted targets. It ignores incoming cookies and authorization headers and refuses redirects. A hosted call requires a signed principal and an app credential. Keep the token in the worker binding and restrict access to model routes before calling the service.
+
+The local development gateway serves an offline echo model for declared `chat`, `fast` and `reasoning` classes. It accepts up to 64 KiB of JSON and echoes the last user text. To test a tool call, include `#tool` as a separate word in that text and supply a `tools` array with a function definition. Inspect `answer.choices[0]?.message.tool_calls` and validate names, arguments and permissions yourself. Neither the SDK nor the echo model executes a tool. A signed local installation does not start the echo service.
+
+With `stream: true`, the result is a `Response` carrying server-sent events. Return it directly to preserve streaming and cancellation. The SDK checks the status and content type before returning a stream. Handle transport errors while reading the body. A started stream is never replayed automatically.
 
 ## Test with signed requests
 
