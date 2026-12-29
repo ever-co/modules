@@ -7,6 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 export const releases = Object.freeze([
   {
+    "name": "@ever-co/app-token",
+    "version": "0.1.0",
+    "integrity": "sha512-o82QCehRd+57AlKoxAcUS3pO7sRgxG/lcrBWSLYsKN3uC+kaRtfJ6tIoqoVzfB9/I/SfTa9LFmDAvokp4kWaFQ==",
+    "file": "app-token-0.1.0.tgz"
+  },
+  {
     "name": "@ever-co/errors",
     "version": "0.1.0",
     "integrity": "sha512-XPWM+QCS+dYpvhdfFuzoLaXTq6B0rTcNoUocJ7Hn0XlUFe9VpsQ2TN/7t0RhHcv2NRI9XL7mWCEzTiXibJ49Jg==",

@@ -1,12 +1,20 @@
 # Ever Modules
 
-Independent NestJS and Rust host contracts and modules. Applications supply their own tenant, actor, authorization, configuration and transaction boundaries.
+Independent TypeScript and Rust host contracts and modules. Applications supply their own tenant, actor, authorization, configuration and transaction boundaries. The [worker SDK](packages/app-sdk/README.md) verifies app identities and roles without a framework.
 
 [Package catalogue](CATALOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Release inputs
 
 The workspace accepts only exact versions of external primitives listed in [the release manifest](tools/release-inputs.mjs). To stage private dependencies, obtain the approved tarballs from an authorized registry reader and run `node tools/release-inputs.mjs <archive-directory>`. The helper checks each SHA-512 digest before writing under the ignored `.artifacts` directory. It never requests credentials or overwrites a different release. Keep registry settings and tarballs outside version control.
+
+The worker SDK uses an unpublished `@ever-co/app-token` candidate. To reproduce the pinned archive, use a separate checkout of [the matching primitives revision](https://github.com/ever-co/primitives/commit/2074af36701fe0d75238cfbd6d16c2b62b2ea365). With the pinned Node and pnpm versions, run these commands from its root and put the archive beside the other inputs before staging.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @ever-co/app-token build
+pnpm --dir packages/app-token pack --out /path/to/inputs/app-token-0.1.0.tgz
+```
 
 ## Release gate
 

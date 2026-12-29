@@ -182,6 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@ever-co/app-token@0.1.0': file:./.artifacts/app-token-0.1.0.tgz
   '@ever-co/money@0.1.1': file:./.artifacts/money-0.1.1.tgz
   '@ever-co/errors@0.1.0': file:./.artifacts/errors-0.1.0.tgz
   '@ever-co/pagination@0.1.0': file:./.artifacts/pagination-0.1.0.tgz
@@ -229,6 +230,12 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/app-sdk:
+    dependencies:
+      '@ever-co/app-token':
+        specifier: file:../../.artifacts/app-token-0.1.0.tgz
+        version: file:.artifacts/app-token-0.1.0.tgz
 
   packages/catalog:
     dependencies:
@@ -626,6 +633,10 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@ever-co/app-token@file:.artifacts/app-token-0.1.0.tgz':
+    resolution: {integrity: sha512-o82QCehRd+57AlKoxAcUS3pO7sRgxG/lcrBWSLYsKN3uC+kaRtfJ6tIoqoVzfB9/I/SfTa9LFmDAvokp4kWaFQ==, tarball: file:.artifacts/app-token-0.1.0.tgz}
+    version: 0.1.0
 
   '@ever-co/errors@file:.artifacts/errors-0.1.0.tgz':
     resolution: {integrity: sha512-XPWM+QCS+dYpvhdfFuzoLaXTq6B0rTcNoUocJ7Hn0XlUFe9VpsQ2TN/7t0RhHcv2NRI9XL7mWCEzTiXibJ49Jg==, tarball: file:.artifacts/errors-0.1.0.tgz}
@@ -3241,6 +3252,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@ever-co/app-token@file:.artifacts/app-token-0.1.0.tgz': {}
 
   '@ever-co/errors@file:.artifacts/errors-0.1.0.tgz': {}
 
