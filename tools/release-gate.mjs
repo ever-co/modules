@@ -291,9 +291,11 @@ export function parseSnapshot(text, file) {
   }
   if (!Array.isArray(snapshot.publications)) throw new Error(file + ' needs a publications array');
   for (const record of snapshot.publications) {
-    if (typeof record.name !== 'string' || !record.name.startsWith('@ever-co/') ||
-        !semver.test(record.version ?? '') || !/^(sha512-|sha256-)[A-Za-z0-9+/=]+$/.test(record.integrity ?? '') ||
-        (record.source && (typeof record.source.repo !== 'string' || !/^[0-9a-f]{40}$/.test(record.source.commit ?? '')))) {
+    if (typeof record?.name !== 'string' || !record.name.startsWith('@ever-co/') ||
+        typeof record.version !== 'string' || !semver.test(record.version) ||
+        typeof record.integrity !== 'string' || !/^(sha512-|sha256-)[A-Za-z0-9+/=]+$/.test(record.integrity) ||
+        (record.source && (typeof record.source.repo !== 'string' || typeof record.source.commit !== 'string' ||
+          !/^[0-9a-f]{40}$/.test(record.source.commit)))) {
       throw new Error(file + ' has a malformed publication: ' + JSON.stringify(record));
     }
   }
@@ -305,7 +307,8 @@ export function parseSnapshot(text, file) {
     } catch {
       throw new Error(file + ' has a malformed excluded version: ' + JSON.stringify(entry));
     }
-    if (typeof record?.name !== 'string' || !record.name.startsWith('@ever-co/') || !semver.test(record.version ?? '')) {
+    if (typeof record?.name !== 'string' || !record.name.startsWith('@ever-co/') ||
+        typeof record.version !== 'string' || !semver.test(record.version)) {
       throw new Error(file + ' has a malformed excluded version: ' + JSON.stringify(entry));
     }
     return { name: record.name, version: record.version };

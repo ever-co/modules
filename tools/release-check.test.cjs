@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ever Co. LTD
+const { spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
+const { mkdirSync, mkdtempSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+
 let releasePlan;
 beforeAll(async () => {
   ({ releasePlan } = await import('./release-check.mjs'));
@@ -88,4 +94,90 @@ test('a package with no crate twin releases from the published set alone', () =>
       'reviewed merge commit, no tag of its own',
     'WOULD PUBLISH @ever-co/nestjs-orm 0.1.1 with pnpm release:private (published: none; tags: none)',
   ]);
+});
+
+function fixture() {
+  const repo = mkdtempSync(join(tmpdir(), 'archives-'));
+  const directory = join(repo, 'packs');
+  mkdirSync(directory);
+  const publications = [];
+  const excluded = [];
+  function add(slug, algorithm = 'sha512') {
+    const name = '@ever-co/' + slug;
+    const version = '0.1.0';
+    const dir = join(repo, 'packages', slug);
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    const manifest = { name, version, description: 'fixture' };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+    for (const file of ['README.md', 'CHANGELOG.md', 'src/index.ts']) writeFileSync(join(dir, file), '');
+    const bytes = Buffer.from([0x1f, 0x8b, 0x00, 0xff]);
+    const integrity = algorithm + '-' + createHash(algorithm).update(bytes).digest('base64');
+    publications.push({ name, version, integrity });
+    return { file: join(directory, 'ever-co-' + slug + '-' + version + '.tgz'), bytes };
+  }
+  function check(...args) {
+    writeFileSync(join(repo, 'snapshot.json'), JSON.stringify({ publications, excluded }));
+    return spawnSync(process.execPath, [join(__dirname, 'release-check.mjs'), '--repo', repo,
+      '--published', 'snapshot.json', '--verify-archives', ...args], { encoding: 'utf8' });
+  }
+  return { add, publications, excluded, check };
+}
+
+test('verifies raw bytes for both digest algorithms without git, pack commands or a version plan', () => {
+  const { add, publications, excluded, check } = fixture();
+  for (const algorithm of ['sha256', 'sha512']) {
+    const { file, bytes } = add(algorithm);
+    writeFileSync(file, bytes);
+  }
+  add('candidate');
+  publications.at(-1).version = '0.0.9';
+  add('retired');
+  excluded.push({ name: '@ever-co/retired', version: '0.1.0' });
+  publications.push(publication('@ever-co/elsewhere', '0.1.0'));
+  const result = check('packs');
+  expect(result.status).toBe(0);
+  expect(result.stderr).toBe('');
+  expect(result.stdout.trim().split(/\r?\n/)).toEqual([
+    'ARCHIVE SKIP @ever-co/candidate@0.1.0 (unrecorded)',
+    'ARCHIVE SKIP @ever-co/retired@0.1.0 (superseded)',
+    'ARCHIVE MATCH @ever-co/sha256@0.1.0',
+    'ARCHIVE MATCH @ever-co/sha512@0.1.0',
+    'archive check: 2 matched, 0 failed, 2 skipped.',
+  ]);
+});
+
+test('reports every changed, missing, non-file or ambiguous archive and keeps matching other versions', () => {
+  const { add, publications, check } = fixture();
+  const changed = add('changed');
+  changed.bytes[2] ^= 1;
+  writeFileSync(changed.file, changed.bytes);
+  const duplicate = add('duplicate');
+  writeFileSync(duplicate.file, duplicate.bytes);
+  publications.push(publication('@ever-co/duplicate', '0.1.0'));
+  add('missing');
+  mkdirSync(add('directory').file);
+  const ok = add('valid');
+  writeFileSync(ok.file, ok.bytes);
+  const result = check('packs');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toMatch(/ARCHIVE FAIL @ever-co\/changed@0\.1\.0 .*integrity mismatch/);
+  expect(result.stderr).toMatch(/ARCHIVE FAIL @ever-co\/duplicate@0\.1\.0 .*duplicate publication/);
+  expect(result.stderr).toMatch(/ARCHIVE FAIL @ever-co\/missing@0\.1\.0 .*ENOENT/);
+  expect(result.stderr).toMatch(/ARCHIVE FAIL @ever-co\/directory@0\.1\.0 .*regular file/);
+  expect(result.stdout).toContain('archive check: 1 matched, 4 failed, 0 skipped.');
+  expect(result.stdout).not.toMatch(/NOTHING|WOULD/);
+});
+
+test('cannot report success with zero eligible versions or silently fall back to planning', () => {
+  const { add, publications, check } = fixture();
+  add('new');
+  publications.length = 0;
+  const empty = check('packs');
+  expect(empty.status).toBe(1);
+  expect(empty.stderr).toContain('No eligible recorded versions');
+  for (const args of [[], [''], ['snapshot.json'], ['packs', '--verify-archives', 'other']]) {
+    const result = check(...args);
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe('');
+  }
 });
