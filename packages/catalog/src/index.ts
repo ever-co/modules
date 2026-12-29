@@ -9,10 +9,12 @@ import type { OrmHost, UnitOfWork } from '@ever-co/nestjs-orm';
 
 const VIEW = 'catalog.products.view';
 const EDIT = 'catalog.products.edit';
+const VIEW_PRICES = 'catalog.prices.view';
+const VIEW_COSTS = 'catalog.costs.view';
 const ENABLED = 'catalog.enabled';
 export const catalogManifest: ModuleManifest = defineModuleManifest({
   namespace: 'catalog', entities: [], migrations: [], requires: [],
-  permissions: [VIEW, EDIT], features: [ENABLED], schema: '',
+  permissions: [VIEW, EDIT, VIEW_PRICES, VIEW_COSTS], features: [ENABLED], schema: '',
 });
 
 export type PublicationStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
@@ -181,6 +183,12 @@ function sameScope(ctx: ExecutionContext, row: CatalogScope) {
   return row.tenantId === ctx.tenantId && row.organizationId === ctx.organizationId;
 }
 
+function requireSameContext(ctx: ExecutionContext, unit: UnitOfWork) {
+  requireThat(unit.context.tenantId === ctx.tenantId && unit.context.organizationId === ctx.organizationId &&
+    unit.context.actor.kind === ctx.actor.kind && unit.context.actor.id === ctx.actor.id &&
+    unit.context.correlationId === ctx.correlationId, 'ACCESS_DENIED');
+}
+
 const OPTIONS = Symbol('catalog.options');
 
 export class CatalogService {
@@ -197,9 +205,7 @@ export class CatalogService {
       allOf: [permission], features: [ENABLED],
     }, this.options.access), 'ACCESS_DENIED');
     return this.options.host.transaction(ctx, async unit => {
-      requireThat(unit.context.tenantId === ctx.tenantId && unit.context.organizationId === ctx.organizationId &&
-        unit.context.actor.kind === ctx.actor.kind && unit.context.actor.id === ctx.actor.id &&
-        unit.context.correlationId === ctx.correlationId, 'ACCESS_DENIED');
+      requireSameContext(ctx, unit);
       const loaded = await this.options.store.load(unit, subject);
       requireThat(loaded && sameScope(ctx, loaded) && loaded.productId === subject.productId, 'SUBJECT_NOT_FOUND');
       const { enabled, lifecycleActive, variant } = loaded;
@@ -289,3 +295,84 @@ Module({
   providers: [{ provide: CatalogService, inject: [OPTIONS], useFactory: (options: CatalogOptions) => new CatalogService(options) }],
   exports: [CatalogService],
 })(CatalogModule);
+
+/** A scoped projection. Amounts retain the host's exact decimal text. */
+export interface CatalogPrice extends CatalogScope {
+  readonly variantId: string;
+  readonly retailPrice: string | null;
+  readonly retailPriceCurrency: string | null;
+  readonly unitCost: string | null;
+  readonly unitCostCurrency: string | null;
+}
+export interface CatalogPriceStore {
+  /** One batch in this unit. Omit unknown keys and return at most one row per exact ID. */
+  loadPrices(unit: UnitOfWork, variantIds: readonly string[]): Promise<readonly CatalogPrice[]>;
+}
+export interface CatalogPriceOptions {
+  readonly host: Pick<OrmHost<unknown>, 'transaction'>;
+  readonly access: AccessPolicy;
+  readonly store: CatalogPriceStore;
+}
+export interface AsyncCatalogPriceOptions extends Pick<ModuleMetadata, 'imports'>,
+  Pick<FactoryProvider<CatalogPriceOptions>, 'inject' | 'useFactory'> {}
+
+const PRICE_OPTIONS = Symbol('catalog.price-options');
+
+function priceField(value: string | null) {
+  return value === null ? null : id(value, 'INVALID_SNAPSHOT');
+}
+
+/** Read the explicit catalog inputs for a pricing operation. No fallback or quote calculation. */
+export class CatalogPriceReader {
+  private readonly options: CatalogPriceOptions;
+
+  constructor(options: CatalogPriceOptions) {
+    this.options = Object.freeze({ ...options });
+  }
+
+  async read(input: ExecutionContext, variantIds: readonly string[], existing?: UnitOfWork): Promise<readonly CatalogPrice[]> {
+    const ctx = createExecutionContext(input);
+    requireThat(Array.isArray(variantIds), 'INVALID_COMMAND');
+    const requested = new Set<string>();
+    for (const variantId of variantIds) requested.add(id(variantId));
+    const keys = Object.freeze([...requested]);
+    requireThat(ctx.organizationId && await isAllowed(catalogManifest, ctx, {
+      allOf: [VIEW_PRICES, VIEW_COSTS], features: [ENABLED],
+    }, this.options.access), 'ACCESS_DENIED');
+    if (!keys.length) return Object.freeze([]);
+
+    return this.options.host.transaction(ctx, async unit => {
+      requireSameContext(ctx, unit);
+      const rows = await this.options.store.loadPrices(unit, keys);
+      requireThat(Array.isArray(rows), 'INVALID_SNAPSHOT');
+      const prices = new Map<string, CatalogPrice>();
+      for (const row of rows) {
+        requireThat(row && typeof row === 'object', 'INVALID_SNAPSHOT');
+        const { tenantId, organizationId, variantId, retailPrice, retailPriceCurrency, unitCost, unitCostCurrency } = row;
+        requireThat(sameScope(ctx, { tenantId, organizationId }) && requested.has(variantId) &&
+          !prices.has(variantId), 'INVALID_SNAPSHOT');
+        prices.set(variantId, Object.freeze({
+          tenantId, organizationId, variantId,
+          retailPrice: priceField(retailPrice), retailPriceCurrency: priceField(retailPriceCurrency),
+          unitCost: priceField(unitCost), unitCostCurrency: priceField(unitCostCurrency),
+        }));
+      }
+      return Object.freeze(keys.flatMap(key => prices.get(key) ?? []));
+    }, existing);
+  }
+}
+
+export class CatalogPriceModule {
+  static forRoot(options: CatalogPriceOptions): DynamicModule {
+    return { module: CatalogPriceModule, providers: [{ provide: PRICE_OPTIONS, useValue: Object.freeze({ ...options }) }] };
+  }
+  static forRootAsync(options: AsyncCatalogPriceOptions): DynamicModule {
+    const { imports = [], inject = [], useFactory } = options;
+    return { module: CatalogPriceModule, imports: [...imports], providers: [{ provide: PRICE_OPTIONS, inject: [...inject], useFactory }] };
+  }
+}
+Module({
+  providers: [{ provide: CatalogPriceReader, inject: [PRICE_OPTIONS],
+    useFactory: (options: CatalogPriceOptions) => new CatalogPriceReader(options) }],
+  exports: [CatalogPriceReader],
+})(CatalogPriceModule);

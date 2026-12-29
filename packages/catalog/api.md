@@ -114,6 +114,34 @@ export declare class CatalogModule {
   static forRoot(options: CatalogOptions): DynamicModule;
   static forRootAsync(options: AsyncCatalogOptions): DynamicModule;
 }
+/** A scoped projection. Amounts retain the host's exact decimal text. */
+export interface CatalogPrice extends CatalogScope {
+  readonly variantId: string;
+  readonly retailPrice: string | null;
+  readonly retailPriceCurrency: string | null;
+  readonly unitCost: string | null;
+  readonly unitCostCurrency: string | null;
+}
+export interface CatalogPriceStore {
+  /** One batch in this unit. Omit unknown keys and return at most one row per exact ID. */
+  loadPrices(unit: UnitOfWork, variantIds: readonly string[]): Promise<readonly CatalogPrice[]>;
+}
+export interface CatalogPriceOptions {
+  readonly host: Pick<OrmHost<unknown>, 'transaction'>;
+  readonly access: AccessPolicy;
+  readonly store: CatalogPriceStore;
+}
+export interface AsyncCatalogPriceOptions extends Pick<ModuleMetadata, 'imports'>, Pick<FactoryProvider<CatalogPriceOptions>, 'inject' | 'useFactory'> {}
+/** Read the explicit catalog inputs for a pricing operation. No fallback or quote calculation. */
+export declare class CatalogPriceReader {
+  private readonly options;
+  constructor(options: CatalogPriceOptions);
+  read(input: ExecutionContext, variantIds: readonly string[], existing?: UnitOfWork): Promise<readonly CatalogPrice[]>;
+}
+export declare class CatalogPriceModule {
+  static forRoot(options: CatalogPriceOptions): DynamicModule;
+  static forRootAsync(options: AsyncCatalogPriceOptions): DynamicModule;
+}
 ```
 
 ## dist/index.d.ts
@@ -229,5 +257,33 @@ export declare class CatalogService {
 export declare class CatalogModule {
   static forRoot(options: CatalogOptions): DynamicModule;
   static forRootAsync(options: AsyncCatalogOptions): DynamicModule;
+}
+/** A scoped projection. Amounts retain the host's exact decimal text. */
+export interface CatalogPrice extends CatalogScope {
+  readonly variantId: string;
+  readonly retailPrice: string | null;
+  readonly retailPriceCurrency: string | null;
+  readonly unitCost: string | null;
+  readonly unitCostCurrency: string | null;
+}
+export interface CatalogPriceStore {
+  /** One batch in this unit. Omit unknown keys and return at most one row per exact ID. */
+  loadPrices(unit: UnitOfWork, variantIds: readonly string[]): Promise<readonly CatalogPrice[]>;
+}
+export interface CatalogPriceOptions {
+  readonly host: Pick<OrmHost<unknown>, 'transaction'>;
+  readonly access: AccessPolicy;
+  readonly store: CatalogPriceStore;
+}
+export interface AsyncCatalogPriceOptions extends Pick<ModuleMetadata, 'imports'>, Pick<FactoryProvider<CatalogPriceOptions>, 'inject' | 'useFactory'> {}
+/** Read the explicit catalog inputs for a pricing operation. No fallback or quote calculation. */
+export declare class CatalogPriceReader {
+  private readonly options;
+  constructor(options: CatalogPriceOptions);
+  read(input: ExecutionContext, variantIds: readonly string[], existing?: UnitOfWork): Promise<readonly CatalogPrice[]>;
+}
+export declare class CatalogPriceModule {
+  static forRoot(options: CatalogPriceOptions): DynamicModule;
+  static forRootAsync(options: AsyncCatalogPriceOptions): DynamicModule;
 }
 ```
