@@ -1,0 +1,22 @@
+version: 2
+kind: app
+name: 'field-notes'
+spec:
+  appSpecVersion: 2
+  runtime:
+    form: worker
+    worker:
+      entry: dist/index.js
+      compatibilityDate: '2026-01-01'
+      nodeCompatibility: false
+      assets:
+        dir: public
+        notFound: none
+        runWorkerFirst:
+          - /api/*
+          - /health
+  needs:
+    - { name: db, type: sql, engines: [sqlite], migrations: { dir: migrations } }
+  tools:
+    openapi: openapi.yml
+    include: [listNotes]

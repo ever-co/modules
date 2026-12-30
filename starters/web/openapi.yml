@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info:
+  title: Field notes
+  version: 1.0.0
+paths:
+  /api/notes:
+    get:
+      operationId: listNotes
+      description: List the 100 most recently updated notes visible to this reader.
+      responses:
+        '200':
+          description: The reader's notebook
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reader, writable, local, notes]
+                properties:
+                  reader:
+                    type: [string, 'null']
+                  writable:
+                    type: boolean
+                  local:
+                    type: boolean
+                  notes:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      required: [id, title, body, updated, revision]
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        body:
+                          type: string
+                        updated:
+                          type: integer
+                        revision:
+                          type: integer

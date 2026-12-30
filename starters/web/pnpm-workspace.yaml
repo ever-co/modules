@@ -1,0 +1,7 @@
+overrides:
+  '@ever-co/app-token@0.1.0': file:./vendor/app-token-0.1.0.tgz
+strictPeerDependencies: true
+autoInstallPeers: false
+ignoreScripts: true
+minimumReleaseAgeExclude:
+  - hono@5.0.7

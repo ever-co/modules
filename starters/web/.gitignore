@@ -1,0 +1,9 @@
+node_modules/
+.ever/
+.env
+.env.*
+*.der
+*.pem
+*.db
+ever-app-release.json
+*.log

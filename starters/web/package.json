@@ -1,0 +1,29 @@
+{
+  "name": "ever-starter-web",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "dev": "ever one dev"
+  },
+  "dependencies": {
+    "@ever-co/app-sdk": "file:vendor/app-sdk-0.1.2.tgz",
+    "solid-js": "2.0.6",
+    "@solidjs/web": "2.0.6",
+    "hono": "5.0.7"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "vite": "8.4.6",
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2"
+  }
+}
