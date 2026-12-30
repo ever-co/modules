@@ -80,6 +80,31 @@ test('scopes every branch of find, update and remove to the same organization', 
   for (const ctx of [b, c]) expect(await rows(ctx)).toEqual([['x', 0], ['y', 1], ['z', 2]]);
 });
 
+test('reads both safe integer limits and nullable fields', async () => {
+  for (const qty of [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]) {
+    const input = values(String(qty), qty);
+    expect(await run(a, repo => repo.insert(input))).toMatchObject(input);
+    expect(await run(a, repo => repo.find([{ code: input.code }]))).toMatchObject([input]);
+  }
+});
+
+test('rejects a stored integer outside the safe range and rolls back earlier writes', async () => {
+  await db.em.getConnection().execute("INSERT INTO stock VALUES ('a', 'east', 'wide', 9007199254740993, NULL)");
+  await expect(run(a, async repo => {
+    await repo.insert(values('ok', 1));
+    await repo.find([{}]);
+  })).rejects.toThrow(/Invalid stored value for qty/);
+  expect(await run(a, repo => repo.find([{ code: 'ok' }]))).toEqual([]);
+});
+
+test('rolls back an insert when its re-read contains an unsafe integer', async () => {
+  await db.em.getConnection().execute("CREATE TRIGGER IF NOT EXISTS adjust_quantity AFTER INSERT ON stock WHEN new.stock_code = 'adjust' " +
+    "BEGIN UPDATE stock SET qty = 9007199254740993 WHERE tenant_id = new.tenant_id " +
+    "AND org_id = new.org_id AND stock_code = new.stock_code; END");
+  await expect(run(a, repo => repo.insert(values('adjust', 1)))).rejects.toThrow(/Invalid stored value for qty/);
+  expect(await rows(a)).toEqual([]);
+});
+
 test('issued mappings retain a snapshot of writable fields', async () => {
   const local = { entity, fields: ['code', 'qty'] };
   const token = bindMikroOrmRepository(host, 'organization', local);

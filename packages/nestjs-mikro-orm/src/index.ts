@@ -129,6 +129,12 @@ function adapter<Row extends TenantEntity>(
     }
     return { ...input };
   }
+  function checkedRow(row: Row): Row {
+    for (const [field, valid] of check) {
+      if (!valid(Reflect.get(row, field))) throw new TypeError('Invalid stored value for ' + field);
+    }
+    return row;
+  }
   const where = (branches: Branches) => ({ $or: branches.map(validate) });
   function affected(count: number) {
     if (!Number.isSafeInteger(count) || count < 0) throw new Error('Missing or invalid affected count');
@@ -137,7 +143,9 @@ function adapter<Row extends TenantEntity>(
   return {
     fields,
     async find(branches) {
-      return await manager.find(entity, where(branches), { disableIdentityMap: true }) as Row[];
+      const rows = await manager.find(entity, where(branches), { disableIdentityMap: true }) as Row[];
+      for (const row of rows) checkedRow(row);
+      return rows;
     },
     async insert(input) {
       const pairs = keys.map(key => {
@@ -147,7 +155,8 @@ function adapter<Row extends TenantEntity>(
       });
       const key = Object.fromEntries(pairs);
       await manager.insert(entity, validate(input));
-      return await manager.findOneOrFail(entity, key, { disableIdentityMap: true }) as Row;
+      const row = await manager.findOneOrFail(entity, key, { disableIdentityMap: true }) as Row;
+      return checkedRow(row);
     },
     async update(branches, input) {
       if (keys.some(key => Object.hasOwn(input, key))) throw new TypeError('Immutable primary key');
