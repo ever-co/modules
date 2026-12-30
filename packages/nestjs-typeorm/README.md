@@ -10,9 +10,13 @@ const stock = bindTypeOrmRepository(host, 'organization', {
 await host.transaction(context, async unit => {
   const repository = unit.repository(stock);
   await repository.insert({ code: 'A', quantity: 3 });
+  const [stored] = await repository.find([{ code: 'A' }]);
+  if (stored?.quantity !== 3) throw new Error('Unexpected quantity');
   await repository.update([{ code: 'A' }, { code: 'B' }], { quantity: 5 });
 });
 ```
+
+The binding checks each mapped field on reads and when it reloads an inserted row. For example, SQLite can store an integer that loses precision when a driver returns it as a JavaScript number. An invalid mapped value rejects the operation. Let the error propagate so the transaction rolls back. Before upgrading, check existing rows and use an exact representation for values outside the safe integer range. These checks cannot recover precision already lost in storage.
 
 The example assumes a TypeORM host with an organization-scoped Stock entity, a composite primary key of tenantId, organizationId and code, and an integer quantity. Supply an authenticated context. Enforce permissions separately. For tenant-wide tables omit the organization key and choose `tenant`. Only give services the opaque binding.
 
