@@ -86,6 +86,12 @@ function adapter<Row extends TenantEntity>(
       if (!check.get(field)?.(value)) throw new TypeError('Invalid value for ' + field);
     }
   }
+  function checkedRow(row: Row): Row {
+    for (const [field, valid] of check) {
+      if (!valid(Reflect.get(row, field))) throw new TypeError('Invalid stored value for ' + field);
+    }
+    return row;
+  }
   function where(branches: Branches): FindOptionsWhere<Row>[] {
     return branches.map(branch => {
       validate(branch);
@@ -105,7 +111,11 @@ function adapter<Row extends TenantEntity>(
   }
   return {
     fields,
-    find: branches => repo.findBy(where(branches)),
+    async find(branches) {
+      const rows = await repo.findBy(where(branches));
+      for (const row of rows) checkedRow(row);
+      return rows;
+    },
     async insert(input) {
       const pairs = keys.map(key => {
         const value = input[key];
@@ -114,7 +124,7 @@ function adapter<Row extends TenantEntity>(
       });
       const key = Object.fromEntries(pairs) as FindOptionsWhere<Row>;
       await repo.insert(values(input));
-      return repo.findOneByOrFail(key);
+      return checkedRow(await repo.findOneByOrFail(key));
     },
     async update(branches, input) {
       if (keys.some(key => Object.hasOwn(input, key))) throw new TypeError('Immutable primary key');
