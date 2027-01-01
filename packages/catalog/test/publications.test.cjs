@@ -29,6 +29,39 @@ function fixture() {
   return { snapshot, enqueue, transaction, store, access, rules, options, service: new CatalogService(options) };
 }
 
+const shared = require('../../../spec/catalog/vectors/service.json');
+
+test.each(shared.cases)('shared catalog contract: $name', async row => {
+  const f = fixture();
+  const subject = row.variant ? variant : product;
+  if (row.variant) {
+    f.snapshot.variant = { id: variant.variantId, productId: row.parent ?? product.productId, rows: shared.variantRows };
+  }
+  Object.assign(f.snapshot, row.snapshot);
+  f.transaction.mockImplementation(async (ctx, work) => work({ context: { ...ctx, ...row.context }, enqueue: f.enqueue }));
+  f.access.checkPermission.mockResolvedValue(row.permission ?? true);
+  f.access.checkFeature.mockResolvedValue(row.feature ?? true);
+  f.store.channel.mockImplementation(async (_, id) => ({ ...scope, id, active: true, ...row.channel }));
+  f.store.commit.mockResolvedValue(Object.hasOwn(row, 'revision') ? row.revision : 'v2');
+  f.rules.planPublications.mockReturnValue(row.plan ?? shared.plan);
+  const service = new CatalogService({ ...f.options, now: () => row.now ?? 0 });
+  const result = service.change(context, { ...shared.command, subject, changes: row.changes ?? shared.command.changes });
+  if (row.error) {
+    await expect(result).rejects.toMatchObject({ code: row.error });
+    expect(f.enqueue).not.toHaveBeenCalled();
+  } else {
+    await expect(result).resolves.toEqual({ revision: 'v2', plan: row.plan ?? shared.plan });
+    expect(f.enqueue).toHaveBeenCalledTimes(1);
+    expect(f.enqueue).toHaveBeenCalledWith(row.event);
+  }
+});
+
+test.each(shared.invalid.map((input, index) => [index, input]))('shared malformed command %i', async (_, input) => {
+  const f = fixture();
+  await expect(f.service.change(context, input)).rejects.toMatchObject({ code: 'INVALID_COMMAND' });
+  expect(f.transaction).not.toHaveBeenCalled();
+});
+
 test('product plans, compare-and-set and event use one organization-bound transaction', async () => {
   const f = fixture();
   expect(catalogManifest.namespace).toBe('catalog');

@@ -1,0 +1,45 @@
+{
+  "command": {"subject":{"productId":"item"},"expectedRevision":"v1","changes":[{"channelId":"web","status":"ACTIVE","firstPublishedAt":0}]},
+  "plan": {"upserts":[{"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null}],"removed":[]},
+  "variantRows": [
+    {"channelId":"counter","status":"DRAFT","publishedAt":null,"unpublishedAt":-1},
+    {"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null},
+    {"channelId":"retail","status":"DRAFT","publishedAt":null,"unpublishedAt":-1}
+  ],
+  "cases": [
+    {"name":"patch at the Unix epoch","event":{"type":"catalog.publication-changed","version":1,"eventId":"event-1","correlationId":"request-1","occurredAt":"1970-01-01T00:00:00.000Z","scope":{"tenantId":"company","organizationId":"west"},"payload":{"subject":{"productId":"item"},"revision":"v2","upserts":[{"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null}],"removed":[]}}},
+    {"name":"replace preserves omitted channel order","variant":true,"now":1,"plan":{"upserts":[{"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null}],"removed":["counter","retail"]},"event":{"type":"catalog.publication-changed","version":1,"eventId":"event-1","correlationId":"request-1","occurredAt":"1970-01-01T00:00:00.001Z","scope":{"tenantId":"company","organizationId":"west"},"payload":{"subject":{"productId":"item","variantId":"size"},"revision":"v2","upserts":[{"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null}],"removed":["counter","retail"]}}},
+    {"name":"clear every variant channel","variant":true,"changes":[],"plan":{"upserts":[],"removed":["counter","web","retail"]},"now":-1,"event":{"type":"catalog.publication-changed","version":1,"eventId":"event-1","correlationId":"request-1","occurredAt":"1969-12-31T23:59:59.999Z","scope":{"tenantId":"company","organizationId":"west"},"payload":{"subject":{"productId":"item","variantId":"size"},"revision":"v2","upserts":[],"removed":["counter","web","retail"]}}},
+    {"name":"wrong product","snapshot":{"productId":"other"},"error":"SUBJECT_NOT_FOUND"},
+    {"name":"wrong variant parent","variant":true,"parent":"other","error":"SUBJECT_NOT_FOUND"},
+    {"name":"wrong tenant case","snapshot":{"tenantId":"Company"},"error":"SUBJECT_NOT_FOUND"},
+    {"name":"other organization","snapshot":{"organizationId":"east"},"error":"SUBJECT_NOT_FOUND"},
+    {"name":"foreign channel","channel":{"organizationId":"east"},"error":"CHANNEL_NOT_FOUND"},
+    {"name":"substitution of channel id","channel":{"id":"other"},"error":"CHANNEL_NOT_FOUND"},
+    {"name":"activation on a disabled channel","channel":{"active":false},"error":"CHANNEL_NOT_FOUND"},
+    {"name":"read stale revision","snapshot":{"revision":"v2"},"error":"REVISION_CONFLICT"},
+    {"name":"writer lost the comparison","revision":null,"error":"REVISION_CONFLICT"},
+    {"name":"unchanged revision","revision":"v1","error":"INVALID_COMMIT"},
+    {"name":"invalid revision","revision":"﻿new","error":"INVALID_COMMIT"},
+    {"name":"plan with a different status","plan":{"upserts":[{"channelId":"web","status":"DRAFT","publishedAt":0,"unpublishedAt":null}],"removed":[]},"error":"INVALID_PLAN"},
+    {"name":"plan with an extra channel","plan":{"upserts":[{"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null},{"channelId":"counter","status":"DRAFT","publishedAt":null,"unpublishedAt":-1}],"removed":[]},"error":"INVALID_PLAN"},
+    {"name":"empty product patch","changes":[],"plan":{"upserts":[],"removed":[]},"error":"INVALID_PLAN"},
+    {"name":"product patch cannot remove","plan":{"upserts":[{"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null}],"removed":["counter"]},"error":"INVALID_PLAN"},
+    {"name":"reordered removals","variant":true,"plan":{"upserts":[{"channelId":"web","status":"ACTIVE","publishedAt":0,"unpublishedAt":null}],"removed":["retail","counter"]},"error":"INVALID_PLAN"},
+    {"name":"duplicate stored channels","snapshot":{"product":[{"channelId":"counter","status":"DRAFT","publishedAt":null,"unpublishedAt":-1},{"channelId":"counter","status":"DRAFT","publishedAt":null,"unpublishedAt":-1}]},"error":"INVALID_SNAPSHOT"},
+    {"name":"out of range stored timestamp","snapshot":{"product":[{"channelId":"web","status":"ACTIVE","publishedAt":9007199254740992,"unpublishedAt":null}]},"error":"INVALID_SNAPSHOT"},
+    {"name":"malformed original scope","context":{"organizationId":"east"},"error":"ACCESS_DENIED"},
+    {"name":"transaction actor changed","context":{"actor":{"id":"other","kind":"user"}},"error":"ACCESS_DENIED"},
+    {"name":"correlation changed","context":{"correlationId":"other"},"error":"ACCESS_DENIED"},
+    {"name":"permission denied","permission":false,"error":"ACCESS_DENIED"},
+    {"name":"feature disabled","feature":false,"error":"ACCESS_DENIED"}
+  ],
+  "invalid": [
+    {"subject":{"productId":"item"},"expectedRevision":"v1","changes":[{"channelId":"web","status":"ACTIVE","firstPublishedAt":0}],"tenantId":"other"},
+    {"subject":{"productId":"item","variantId":null},"expectedRevision":"v1","changes":[{"channelId":"web","status":"ACTIVE","firstPublishedAt":0}]},
+    {"subject":{"productId":"item","organizationId":"east"},"expectedRevision":"v1","changes":[{"channelId":"web","status":"ACTIVE","firstPublishedAt":0}]},
+    {"subject":{"productId":"item"},"expectedRevision":"v1","changes":[null]},
+    {"subject":{"productId":"item"},"expectedRevision":"v1","changes":[{"channelId":"web","status":"ACTIVE","firstPublishedAt":0,"revision":"v2"}]},
+    {"subject":{"productId":"item"},"changes":[]}
+  ]
+}
