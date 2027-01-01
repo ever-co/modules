@@ -3,3 +3,4 @@
 
 export * from './content.js';
 export * from './checker.js';
+export * from './requests.js';
