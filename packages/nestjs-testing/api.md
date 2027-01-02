@@ -26,6 +26,8 @@ export type Schema = readonly Table[];
 /** Compare normalized physical definitions. Keep SQL literals out of diagnostics. */
 export declare function diffSchemas(expected: Schema, actual: Schema): readonly string[];
 export declare function assertSameSchema(expected: Schema, actual: Schema): void;
+/** Read one explicit set of ordinary PostgreSQL tables through a host query returning rows. */
+export declare function readPostgresSchema(namespace: string, tables: 'all' | readonly string[], query: (sql: string, values: [string, string[] | null]) => Promise<unknown>): Promise<Schema>;
 ```
 
 ## dist/index.d.ts
@@ -54,4 +56,6 @@ export type Schema = readonly Table[];
 /** Compare normalized physical definitions. Keep SQL literals out of diagnostics. */
 export declare function diffSchemas(expected: Schema, actual: Schema): readonly string[];
 export declare function assertSameSchema(expected: Schema, actual: Schema): void;
+/** Read one explicit set of ordinary PostgreSQL tables through a host query returning rows. */
+export declare function readPostgresSchema(namespace: string, tables: 'all' | readonly string[], query: (sql: string, values: [string, string[] | null]) => Promise<unknown>): Promise<Schema>;
 ```
