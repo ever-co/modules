@@ -62,6 +62,14 @@ constructor(@Inject(CONTENT_SCREENER) private readonly screener: ContentScreener
 const { outcome } = await this.screener.screen({ kind: 'image', bytes, mediaType: 'image/png' });
 ```
 
+Most checkers judge only the first image of an animated picture, and everybody sees the rest. When you show pictures exactly as they were sent, turn away the ones that move before you ask:
+
+```ts
+import { readMotion } from '@ever-co/content-screening';
+
+if (readMotion(bytes) !== 'still') throw new UnprocessableEntityException();
+```
+
 ## When a checker fails
 
 A checker that fails is left out and reported to `onFailure`. `decide` gets the readings that did come in, and an empty list when there are none. Never take an empty list as clean. `screen` rejects only when `decide` throws.
